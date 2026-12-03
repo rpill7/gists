@@ -1,3 +1,230 @@
+Perform a comprehensive technical review of this entire Data Studio codebase. I am taking ownership of this application and need to understand its current architecture, implementation, execution flow, limitations, and production readiness.
+
+Do not modify any code. Review the actual implementation, not just the README or documentation. Clearly distinguish between fully implemented features, partially implemented features, experimental features, and missing functionality.
+
+Cover the following areas:
+
+1. Application Overview
+
+* What is the application designed to accomplish?
+* What are the main functional components?
+* What frontend and backend technologies are used?
+* What are the application entry points?
+* How is the repository organized?
+* How does the application integrate with Lyra?
+
+2. End-to-End Architecture
+
+* Provide a complete architecture diagram using Mermaid.
+* Explain how the frontend, backend, databases, LLM, catalog, connectors, and agent components communicate.
+* Identify the main APIs and their responsibilities.
+* Explain what happens during application startup.
+* Explain the differences between local execution and deployed execution.
+
+3. Data Source Connectors
+
+For each supported data source, including Snowflake, Databricks, PostgreSQL, and KDB.AI, explain:
+
+* How the connector is implemented.
+* Which libraries and drivers are used.
+* How connections are established and maintained.
+* How authentication works.
+* Whether connections are user-specific or shared.
+* How credentials and tokens are managed.
+* Whether the connector supports connection pooling.
+* How queries are executed and results are returned.
+* How connection failures and expired sessions are handled.
+* Whether a common connector interface exists for adding new data sources.
+
+4. Authentication and Authorization — Detailed Review
+
+This is a particularly important area.
+
+* How does a user currently authenticate into Data Studio?
+* Does the application use LDAP, Entra ID, SSO, or its own authentication?
+* How does Snowflake external browser authentication currently work?
+* How does Databricks authentication currently work?
+* Which component initiates the browser authentication?
+* Where is the authentication response received?
+* Are access tokens, refresh tokens, credentials, or database sessions stored anywhere?
+* How is the authenticated application user associated with the database connection?
+* Does the application execute queries under the individual user’s identity or a service account?
+* Are database connections isolated between users?
+* How are AD groups, database roles, and permissions handled?
+* What specifically breaks when this application is deployed on Kubernetes instead of running locally?
+* Can the existing Lyra authentication mechanism be reused?
+* Is there any existing support for OAuth 2.0, delegated authentication, or On-Behalf-Of token exchange?
+
+Provide separate sequence diagrams for the current Snowflake and Databricks authentication flows.
+
+Identify the exact files, classes, and functions responsible for authentication.
+
+5. Data Catalog
+
+Explain the complete catalog lifecycle:
+
+* How are new data sources registered?
+* How are databases, schemas, tables, and columns discovered?
+* How is data sampled?
+* How are table and column descriptions generated using the LLM?
+* How are table relationships, primary keys, foreign keys, and joins discovered?
+* Where is catalog metadata persisted?
+* Is the catalog shared globally or isolated by user or team?
+* Can users manually update descriptions?
+* Is there a review and approval workflow for data owners?
+* Is there any existing integration with Unity Catalog or Collibra?
+* How does the application detect and handle changes to underlying schemas?
+* How is the catalog searched when a user asks a question?
+* Are embeddings, vector search, keyword search, or LLM-based selection used?
+* Does catalog discovery respect user-level data permissions?
+
+6. Text-to-SQL and Query Studio
+
+Trace the complete execution flow from the moment a user enters a natural-language question until the query result is displayed.
+
+Explain:
+
+* How relevant data sources and tables are selected.
+* How catalog metadata is provided to the LLM.
+* Which model and prompts are used.
+* How SQL is generated.
+* How SQL dialect differences are handled.
+* How generated SQL is validated before execution.
+* Whether read-only access is enforced.
+* How query errors are handled and corrected.
+* Whether query timeouts, result limits, and retries are implemented.
+* How query results are formatted.
+* How charts and visualizations are generated.
+* Whether cross-database queries and cross-source joins are actually supported.
+
+Include the actual function call sequence with file and function references.
+
+7. Copilot and Agent Architecture
+
+Explain how the Copilot agent works internally.
+
+* What agent framework, if any, is used?
+* Is it a single agent loop or a multi-agent architecture?
+* How are tools defined and registered?
+* How does the agent decide which tool to invoke?
+* How does the agent discover the relevant data source?
+* How does it retrieve context from the catalog?
+* How does it generate, execute, and correct queries?
+* Can it execute multiple queries in parallel?
+* How are results from multiple data sources combined?
+* How are conversation history and execution state maintained?
+* How are agent execution logs and tool calls captured?
+* What are the stopping conditions, retry limits, and error handling mechanisms?
+* How does the agent prevent unauthorized data access?
+
+Provide a sequence diagram tracing a representative question such as “Which companies hired the most in 2026?” from the UI through catalog discovery, query generation, database execution, and final response.
+
+8. Skills and Query Reuse
+
+* What exactly constitutes a skill in this application?
+* How are skills created from successful agent executions?
+* Are prompts, SQL queries, tool parameters, or complete execution procedures saved?
+* Where are skills stored?
+* How are existing skills discovered and selected?
+* Are skills shared across users?
+* How are permissions enforced when another user executes a saved skill?
+* How are skills updated, versioned, and invalidated?
+* How are historical queries and discovered joins reused?
+* Is there any duplicate detection, cleanup, or consolidation mechanism?
+
+9. MCP Integration
+
+* Is an MCP server currently implemented?
+* What tools, resources, and prompts are exposed?
+* Does MCP invoke the same backend logic as the UI?
+* How is the MCP server hosted?
+* How are external agents authenticated?
+* How is the original user’s identity propagated to the underlying database?
+* Can external agents perform catalog discovery and query execution?
+* What functionality is missing?
+
+10. Persistence and Storage
+
+Identify every database, schema, and logical table used by Data Studio itself.
+
+For each table, explain:
+
+* Its purpose.
+* Its main fields and relationships.
+* Which application components read and write to it.
+* Whether the stored information is user-specific or shared.
+* How records are created, updated, and deleted.
+
+Cover catalog metadata, discovered joins, query history, agent execution history, conversations, skills, authentication state, and uploaded documents.
+
+11. Document Processing and Unstructured Data
+
+* How are uploaded documents processed?
+* How is LlamaParse integrated?
+* How are documents and embeddings stored in KDB.AI?
+* How does the agent discover and retrieve unstructured data?
+* Can structured and unstructured data be combined in a single response?
+* Which parts are experimental versus production-ready?
+
+12. Kubernetes and Deployment
+
+* Review Dockerfiles, Helm charts, Kubernetes manifests, CI/CD workflows, and configuration files.
+* Explain how the frontend and backend are currently deployed.
+* Identify differences between local and deployed configurations.
+* Identify assumptions that only work on a developer’s laptop.
+* Explain why the currently deployed Lyra version may not be functional.
+* Identify required network access, authentication integrations, secrets, persistent storage, and configuration.
+* Determine whether the application supports multiple replicas and concurrent users.
+* Identify any in-memory state that would cause problems when running multiple pods.
+* Review health checks, logging, monitoring, and recovery mechanisms.
+
+13. Security and Production Readiness
+
+Identify existing controls and missing controls related to:
+
+* Authentication and authorization.
+* User isolation.
+* Database permissions.
+* SQL injection and unsafe generated queries.
+* Prompt injection.
+* Sensitive data exposure.
+* Credential and token management.
+* Catalog visibility.
+* LLM access to sample records and query results.
+* Audit logging.
+* Rate limiting.
+* Concurrency.
+* Error handling and recovery.
+* Automated testing and AI answer evaluation.
+
+14. Final Assessment
+
+Provide the following:
+
+1. A concise executive summary of the current application.
+2. The complete current-state architecture diagram.
+3. A feature implementation matrix with the following columns:
+    * Component
+    * Current implementation
+    * Implementation status
+    * Relevant files
+    * Known limitations
+4. The top 10 technical gaps or risks.
+5. Dependencies on other internal teams or platforms.
+6. Recommended changes required to make the existing application production-ready.
+7. A prioritized implementation roadmap divided into immediate, short-term, and long-term work.
+8. Open questions that cannot be answered from the codebase.
+
+For all significant findings, reference the relevant file paths, classes, and functions. Do not assume functionality exists simply because it is mentioned in documentation or configuration. If something cannot be verified from the repository, explicitly state that.
+
+Use clear technical English. Be comprehensive but avoid unnecessary code dumps.
+
+Do not expose actual credentials, tokens, secrets, internal hostnames, proprietary datasets, customer information, or sensitive configuration values in the response. Use generic placeholders instead.
+
+
+
+
+
 # Seller Report — QA Defects and Engineering Review
 
 ## Objective
