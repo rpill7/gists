@@ -1,232 +1,132 @@
-# AI-DLC — Memory Architecture & Implementation
-**Last updated: December 8, 2026**
+The PostgreSQL connectivity validation has been completed.
 
-## Overall Objective
+We have identified the following:
 
-- Build a centralized, reusable memory service.
-- AI-DLC will consume this service, but it should also be usable by Aiden and other applications in the future.
-- Expose functionality through REST APIs and MCP tools.
-- Keep the underlying storage technology replaceable without affecting consuming applications.
-- Final code contributions should go into DLC0, as discussed with Sandeep.
-- Data Studio is currently deprioritized.
+- The corporate PostgreSQL instance is accessible.
+- Both DBO and RW credentials are available.
+- The `context_engine` database has the pgvector extension enabled.
+- The DBO account has permission to create schemas within `context_engine`.
+- We intend to create a dedicated schema called `mem0` to separate memory storage from other applications.
 
-## PostgreSQL & pgvector
+The next task is to create and validate an isolated proof of concept for running the existing Mem0 implementation with PostgreSQL-backed persistence instead of the current PVC-based storage.
 
-- pgvector is an open-source PostgreSQL extension that allows us to store, index and search vector embeddings.
-- It allows us to perform similarity searches directly within PostgreSQL without requiring a separate vector database.
-- Not everything needs to be stored as an embedding. Regular structured information can be stored in normal PostgreSQL tables.
+### Step 1 — Validate the database and create the schema
 
-**Current findings:**
-- Corporate PostgreSQL connectivity has been validated.
-- Both RW and DBO credentials are working.
-- DBO has permission to create schemas.
-- Neither account has permission to create databases.
-- The existing database is being used by another application.
-- pgvector is currently unavailable on that PostgreSQL instance.
-- Actual database write operations have not yet been tested.
+- Use `context_engine` as the target database.
+- Identify which schema contains the pgvector extension and its installed version.
+- Inspect the existing schemas and check whether a `mem0` schema or Mem0-related tables already exist.
+- Verify that the RW account can access the vector extension.
+- Once the database owner approves its use, create the `mem0` schema using DBO credentials if it does not already exist.
+- Grant the RW account only the permissions required to operate within the Mem0 schema.
+- Validate table creation, read, write, update and delete permissions using isolated test objects.
+- Do not modify existing schemas or tables belonging to other applications.
 
-**Next steps:**
-- Check whether RBC already has a PostgreSQL instance supporting pgvector.
-- Request a dedicated database under DLC0.
-- Request pgvector installation and enablement.
-- Use DBO credentials for approved database setup and restricted RW credentials for application operations.
+### Step 2 — Understand the current Mem0 implementation
 
----
+- Identify the exact installed Mem0 version.
+- Review the existing initialization and storage configuration.
+- Identify the current vector storage provider.
+- Identify everything that is currently being stored on the Kubernetes PVC.
+- Check for SQLite databases, memory history, local vector storage, metadata and other persistent files.
+- Identify the PostgreSQL and pgvector configuration supported by this specific Mem0 version.
 
-## Layer 1 — SuperChat Memory
+### Step 3 — Configure Mem0 with PostgreSQL
 
-**Purpose:**
-- Remembers user preferences, personal context and useful information across conversations and sessions.
-- Similar to the personal memory capability in Aiden.
+- Create a separate PostgreSQL-based configuration for testing.
+- Reuse the existing PostgreSQL client where compatible with Mem0.
+- If Mem0 requires its own PostgreSQL driver, reuse the existing connection settings and authentication configuration rather than unnecessarily wrapping or modifying Mem0 internals.
+- Use the existing environment variables for database connectivity.
+- Explicitly configure `POSTGRES_DATABASE=context_engine` for this test. Do not silently fall back to another database.
+- Configure Mem0 to store its tables inside the approved `mem0` schema.
+- Verify whether the installed Mem0 provider supports a custom schema directly or requires a PostgreSQL search path configuration.
+- Confirm that no Mem0 tables are unintentionally created in the public schema or other application schemas.
+- Use DBO credentials for initial database setup and restricted RW credentials for normal memory operations.
+- Reuse the existing Lumina LLM Gateway and embedding model configuration.
+- Verify that the embedding dimensions match the PostgreSQL vector column configuration.
 
-**Technology:**
-- Mem0.
-- PostgreSQL + pgvector.
-- Lumina LLM Gateway for memory extraction and embeddings.
+Do not hardcode credentials or expose secrets.
 
-**Implementation:**
-- Reuse the existing Mem0 repository updated by Jacob.
-- Migrate memory storage from Kubernetes PVC to PostgreSQL.
-- Identify all local storage dependencies, including vector storage and SQLite memory change history, if present.
-- Remove PVC dependencies only after validating that all required information is persisted externally.
-- Deploy Mem0 as an independent memory service.
+### Step 4 — Create a standalone test script
 
-**SuperChat integration:**
-- Identify the authenticated user from the application backend.
-- Automatically search Mem0 before sending the user prompt to the LLM.
-- Include relevant memories in the LLM context.
-- Automatically extract and save useful memories after the conversation.
-- Perform memory-writing operations asynchronously so that users do not have to wait.
-- Verify whether asynchronous operations already exist before implementing them again.
-- Users should not have to explicitly call MCP memory tools or ask the application to remember something.
-- MCP tools should remain available for agents that need explicit memory operations.
-- Ensure memories are separated by user and consuming application.
+Create a standalone test script that initializes Mem0 using the PostgreSQL configuration.
 
-**Important distinction:**
-- Mem0 stores extracted memories, preferences and facts.
-- Full conversation history should be maintained separately.
-- Memory change history is different from conversation history.
-- Migrating the vector store alone may not eliminate all PVC dependencies.
+Use synthetic test data and isolated test collections or records.
 
-**Testing:**
-- Add, search, retrieve, update and delete memories.
-- Verify memory across new conversations.
-- Verify memory after pod restarts.
-- Verify separation between users.
-- Test multiple service replicas.
-- Ensure SuperChat continues working if the memory service is temporarily unavailable.
-- Measure the impact on response time.
+Test the following operations:
 
-**Current status:** Immediate priority. PostgreSQL connectivity validated. pgvector provisioning and PostgreSQL-backed Mem0 testing are pending.
+1. Add a memory for User A.
+2. Retrieve the memory.
+3. Search the memory using natural language.
+4. Update the memory.
+5. Store a separate memory for User B.
+6. Verify that User A cannot retrieve User B's memories through correctly scoped memory searches.
+7. Delete a test memory.
+8. Restart the Mem0 process and verify that the remaining memories are still available.
+9. Start another Mem0 instance using the same PostgreSQL configuration and verify that it can retrieve the same memories.
+10. Repeat the test without mounting the existing PVC or accessing its existing data files.
 
----
+### Step 5 — Verify what is actually stored in PostgreSQL
 
-## Layer 2 — Precedent Material Memory
+After executing the tests, inspect the PostgreSQL tables created by Mem0.
 
-**Purpose:**
-- Understand all the reference material associated with a particular project.
-- Allow agents to use existing project knowledge when generating requirements, designs or code.
+Identify:
 
-**Sources:**
-- Jira tickets.
-- Confluence pages.
-- Aiden Notetaker summaries and meeting transcripts.
-- PDFs, Word documents and PowerPoints.
-- Architecture guidelines.
-- BRDs, PRDs and technical specifications.
-- Existing artifacts generated by Lyra Understand.
+- Table names and schemas.
+- Table structure.
+- Memory IDs.
+- Actual memory text.
+- Vector embeddings and their dimensions.
+- User IDs and agent IDs.
+- Memory metadata.
+- Creation and update timestamps, if available.
+- Vector indexes created by Mem0.
 
-**Technology:**
-- PostgreSQL + pgvector.
-- Project-specific document indexing and retrieval service (RAG).
+Provide sanitized example records so that we can understand how Mem0 stores and retrieves memories.
 
-**Implementation:**
-- Associate all material with a project ID.
-- Extract text from documents.
-- Break documents into smaller sections.
-- Generate embeddings and store them in pgvector.
-- Retrieve relevant material when an agent is working on a project.
-- Allow users to select which reference materials should be used.
-- Enforce project and document access permissions.
-- Track document versions and when they were last indexed.
-- Automatically reindex new or modified material rather than reindexing everything.
-- Remove outdated content from active search results.
+### Step 6 — Investigate remaining PVC dependencies
 
-**Important distinction:**
-- Layer 1 is personal memory.
-- Layer 2 is project knowledge.
-- These are separate capabilities, even if both use PostgreSQL and pgvector.
+Even if the PostgreSQL vector store works, identify whether Mem0 continues to store any information locally.
 
-**Current status:** Next priority after SuperChat memory. Need to understand and reuse any existing document indexing functionality.
+Specifically investigate:
 
----
+- SQLite `history.db`.
+- Memory addition, update and deletion history.
+- Local metadata.
+- Any other files previously stored on the PVC.
 
-## Layer 3 — Codebase Understanding Memory
+Determine whether memory history can also be persisted in PostgreSQL using the existing Mem0 implementation or whether additional development is required.
 
-**Purpose:**
-- Understand the existing codebase and how different components are connected.
-- Understand functions, classes, APIs, dependencies, upstream/downstream relationships and data flows.
-- Help agents make informed changes to existing applications.
+Do not confuse memory change history with full conversation history.
 
-**Technology:**
-- Lyra Understand.
-- Neo4j as the intended graph database.
+### Constraints
 
-**Current understanding:**
-- Lyra Understand already generates codebase documentation and relationship information.
-- Sandeep mentioned that the current implementation stores JSON information in PostgreSQL and maintains the graph in memory.
-- Neo4j is being considered for persistent graph storage.
+- Do not modify the existing working Mem0 storage configuration.
+- Do not delete or remove the Kubernetes PVC.
+- Do not modify the current deployment.
+- Do not modify existing application data.
+- Do not enable graph memory or Memgraph as part of this task.
+- Do not begin SuperChat integration yet.
+- Do not introduce unnecessary dependencies or refactor unrelated code.
+- Stop and report any missing database permissions rather than using broader credentials for normal application operations.
 
-**Implementation:**
-- Reuse the existing Lyra Understand functionality.
-- Integrate with the team working on Neo4j.
-- Track the Git commit SHA against which the codebase was last analyzed.
-- Refresh the graph when code changes.
-- Detect changes made outside AI-DLC as well.
-- Avoid rebuilding the entire codebase understanding capability unnecessarily.
+### Expected deliverables
 
-**Current status:** Existing functionality available. Neo4j integration and final ownership need to be coordinated with the other developers.
+At the end, provide:
 
----
+- Installed Mem0 version.
+- PostgreSQL schema and permissions validation.
+- Proposed Mem0 PostgreSQL configuration.
+- Standalone test script.
+- Test results for each operation.
+- PostgreSQL table structure and sanitized sample records.
+- Current and remaining PVC dependencies.
+- Whether Mem0 can operate completely without persistent local storage.
+- Any limitations or blockers.
+- Recommended changes for the actual Mem0 migration in Task 3.
 
-## Layer 4 — Agent Execution & Audit Memory
+Clearly distinguish between successfully migrating the vector store and successfully eliminating all persistent local storage dependencies.
 
-**Purpose:**
-- Remember what coding agents have done.
-- Maintain coding session history.
-- Allow agents to understand previous work across multiple sessions and microVMs.
-- Support execution recovery and auditability.
-
-**Technology:**
-- Existing coding harness session managers.
-- PostgreSQL as a potential persistent storage option.
-- Git history.
-- Final architecture to be designed.
-
-### A. Individual coding session memory
-
-- Understand how each coding harness manages its sessions.
-- Persist required session information outside the microVM.
-- Capture the task, agent, project, session, files modified, errors and execution outcome.
-- Investigate how an interrupted session can be resumed.
-- Save important execution information periodically rather than only when the microVM terminates.
-
-### B. Project-level execution memory
-
-- Generate a summary of what each coding session accomplished.
-- Capture what was completed, what failed, what decisions were made and what remains pending.
-- Associate summaries with the project ID.
-- Make previous execution summaries available to new agents.
-- Maintain an understanding of how the project has evolved across multiple microVMs.
-
-### C. Git-based memory
-
-- Leverage existing Git commit messages, PR descriptions and code differences.
-- Avoid duplicating information that can already be retrieved from Git.
-- Store references to commits, branches and PRs where appropriate.
-- Git alone is insufficient because some agent executions may fail or never result in a commit.
-
-### D. Audit memory
-
-- Capture individual actions performed by agents.
-- Record which agent performed an action, when it happened and the outcome.
-- Maintain audit information separately from summarized project memory.
-- Keep operational traces in ClickHouse separate from the execution memory solution.
-
-**Current status:** Design required. Kulpreet mentioned that some execution information is already being captured. Need to investigate what exists before building additional functionality.
-
----
-
-## Optional — Mem0 Graph Memory
-
-- Existing Mem0 graph memory configuration appears to be disabled.
-- Investigate whether the installed Mem0 version supports Memgraph, Neo4j or other graph databases.
-- Understand what additional capabilities graph memory provides.
-- Evaluate relationship-based memory and whether it supports historical changes.
-- Keep graph memory optional and disabled until validated.
-- This is separate from Layer 3 codebase understanding.
-- Do not let this block SuperChat memory delivery.
-
----
-
-## Common Memory Service
-
-Eventually, all four memory layers should be accessible through a common service interface.
-
-Consuming applications and agents should not need to understand which database or storage technology is being used underneath.
-
-Potential consumers:
-- SuperChat.
-- Coding agents.
-- Requirements agents.
-- Design agents.
-- Security agents.
-- Aiden.
-- Other internal RBC applications.
-
-The service should support appropriate operations for saving, searching, retrieving, updating and deleting memory, with access controls.
-
-Build this incrementally rather than delaying the initial SuperChat delivery.
+Stop after completing the PostgreSQL proof of concept.
 
 ---
 
