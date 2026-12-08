@@ -1,17 +1,40 @@
-Yes, proceed with the 1536-dimensional configuration.
+Before proceeding with the actual Mem0 migration, I want to understand the complete database structure and all storage dependencies.
 
-- Continue using the existing text-embedding-3-large model through Lumina Gateway.
-- Create a new isolated PostgreSQL PoC table with vector(1536).
-- Enable the HNSW index.
-- Rerun all the existing memory tests.
-- Verify that the index is successfully created.
-- Verify through the PostgreSQL query plan that indexed search can be used with a sufficiently large test dataset.
-- Compare retrieval accuracy and search latency against the 3072-dimensional configuration using representative synthetic memories.
-- Keep the existing Qdrant configuration unchanged at 3072 dimensions until we perform the actual service migration.
-- Make the embedding dimensions configurable.
-- Do not delete any existing application data or modify the current deployment.
+Perform the following read-only investigation:
 
-Provide the test results and recommended configuration before proceeding with the actual service migration.
+1. List all schemas in the context_engine database.
+
+2. List every table created inside the mem0 schema.
+
+3. For each table, provide:
+   - Table name.
+   - Purpose.
+   - Column names and data types.
+   - Primary keys.
+   - Indexes and their definitions.
+   - Number of records.
+   - Whether Mem0 created it automatically or our application created it.
+   - Whether it is required for normal application operations.
+
+4. Identify whether Mem0 creates any additional tables for telemetry, migrations, entity storage or internal metadata.
+
+5. Verify that no Mem0-related tables were created outside the mem0 schema.
+
+6. Provide sanitized example payloads showing how user_id, agent_id, run_id and custom metadata are stored and used for retrieval.
+
+7. Identify the installed pgvector extension version. Investigate whether halfvec supports HNSW indexing of the original 3072-dimensional embeddings and whether Mem0 2.2.1 supports this natively or requires custom implementation.
+
+8. Review SQLiteManager in the installed Mem0 version:
+   - Identify all SQLite tables and columns.
+   - Identify what information is stored in history.db.
+   - Check whether recent conversation messages are also stored in SQLite.
+   - Identify which Mem0 functions depend on SQLite.
+   - Determine whether the history storage implementation can be replaced with a PostgreSQL-backed implementation.
+   - Propose the minimum changes required to eliminate persistent local storage.
+
+Do not create, modify or delete any database objects as part of this investigation. Do not modify Mem0 library code.
+
+Provide findings and recommendations only. Use synthetic examples and do not expose credentials or actual user memory content.
 
 ---
 
