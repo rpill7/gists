@@ -1,72 +1,18 @@
-=# Task 3B — Replace SQLite history and message storage with PostgreSQL
+Tuned HNSW is not a different indexing technology. It's the same HNSW vector index, but with its search settings adjusted to improve retrieval accuracy.
 
-The actual Mem0 service is now running locally against PostgreSQL, and all 29 integration tests have passed.
+In our earlier tests, the default HNSW configuration was searching a limited number of candidate memories before applying the user ID filter. As a result, it was returning fewer memories than requested.
 
-We have finalized the following:
-- PostgreSQL + pgvector.
-- 1536-dimensional embeddings.
-- Exact vector search.
-- B-tree index for user filtering.
-- GIN index for keyword search.
-- HNSW disabled.
-- Permanent table: mem0.memory_store.
+With tuned HNSW, we instruct PostgreSQL to search through more candidates and continue searching when the user filter eliminates results.
 
-The remaining local storage dependency is SQLite, which stores memory change history and recent messages used during memory extraction.
+The trade-off is that it takes more time to search, but it can return more relevant memories.
 
-I want to eliminate this dependency for the PostgreSQL configuration.
-
-1. Review the installed Mem0 2.2.1 SQLiteManager implementation.
-
-2. Implement a PostgreSQL-backed history manager that provides the same functionality as SQLiteManager.
-
-3. Reuse the existing PostgreSQL connectivity and connection pool wherever possible.
-
-4. Create the minimum required tables within the mem0 schema:
-   - mem0_history
-   - mem0_messages
-
-5. Preserve the existing behavior of all required methods, including:
-   - add_history
-   - batch_add_history
-   - get_history
-   - save_messages
-   - get_last_messages
-   - reset
-   - close
-
-6. Preserve the existing message ordering, scope separation and recent-message retention behavior.
-
-7. Integrate the PostgreSQL history manager without forking or modifying the installed Mem0 library, if possible.
-
-8. Ensure reset operations do not silently recreate SQLite storage or delete other users' data.
-
-9. Ensure concurrent operations across multiple service instances are handled correctly.
-
-10. Investigate consistency between memory records and their history. Explicitly handle and report failures where a memory write succeeds but its corresponding history write fails.
-
-11. Preserve compatibility with existing REST APIs and MCP tools.
-
-12. Test:
-   - Memory addition, update and deletion history.
-   - History retrieval after application restart.
-   - History retrieval from a second service instance.
-   - Recent-message retrieval across instances.
-   - Memory scope separation.
-   - Concurrent writes.
-   - Database failure and recovery.
-   - Retention and deletion behavior.
-   - Operation without SQLite history.db.
-   - All existing regression tests.
-
-Use synthetic test data only.
-
-Keep the existing Qdrant configuration compatible. Do not migrate existing Qdrant data.
-
-Do not change the current authentication contract yet, but document the existing security gaps. Do not modify Kubernetes, Helm, Vault or GitOps configurations. Do not deploy anything.
-
-At the end, provide the implementation details, database table structures, modified files, test results and remaining limitations.
-
-Stop after validating the PostgreSQL-backed history and message storage locally.
+In pgvector, these are some of the settings we can tune:
+Setting	What it does
+ef_search	Controls how many potential matches HNSW considers during a search.
+iterative_scan	Continues searching when filtering removes too many results.
+strict_order	Returns the discovered results in correct similarity order.
+relaxed_order	Allows slightly imperfect ordering to potentially find more relevant results.
+max_scan_tuples	Controls how far an iterative search can continue.
 ---
 
 ## Immediate Book of Work
