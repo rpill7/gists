@@ -1,4 +1,140 @@
-# Final Code Quality, Configuration and Concurrency Review
+Task 4A — Understand SuperChat and plan Memory Service integration
+
+We have completed the PostgreSQL-backed Mem0 memory service and now want to integrate it with SuperChat within the AI-DLC portal.
+
+The repositories are available locally:
+
+* Memory service: ~/Developer/lra0-mem0-service
+* AI-DLC portal: ~/Developer/dlc0-portal
+
+The portal repository is currently on the main branch. Do not make changes directly to main. If implementation changes are required later, we will create a separate feature branch.
+
+1. Understand the existing memory service
+
+Review the memory service we have built and understand:
+
+* Available REST API endpoints and MCP tools.
+* How user identity and agent_id are currently handled.
+* How memories are separated between users and agents.
+* Existing authentication mechanisms.
+* Existing asynchronous client and memory operations.
+* How to start and test the memory service locally.
+
+Reuse the functionality we have already built rather than introducing another memory implementation.
+
+2. Understand the AI-DLC portal
+
+Review the portal repository and identify:
+
+* Frontend and backend architecture.
+* How SuperChat currently works.
+* How the frontend communicates with the backend.
+* How the backend communicates with the orchestrator and LLM.
+* Where conversation history is currently stored.
+* Whether any memory integration already exists.
+* Whether SuperChat requests run through microVMs.
+
+Explain the complete request flow from when a user submits a message until they receive a response.
+
+3. Understand user authentication
+
+This is particularly important for memory separation.
+
+Identify:
+
+* How users authenticate when accessing the portal.
+* What authenticated user information is available to the backend.
+* Whether we receive an email address, unique user ID, JWT, session ID or other identifiers.
+* Where this information is extracted and validated.
+* Whether user identity is passed downstream to the orchestrator.
+* How existing backend services authenticate with each other.
+
+Determine which stable, authenticated identifier we should use when saving and retrieving personal memories.
+
+Do not rely on an arbitrary user identifier supplied by the frontend.
+
+Review whether our current memory service supports this integration or whether changes are required to its authentication and identifier handling.
+
+4. Identify the best memory integration point
+
+Determine where automatic memory retrieval and storage should happen.
+
+Our expected behavior is:
+
+1. The user submits a message through SuperChat.
+2. The backend identifies the authenticated user.
+3. Relevant memories are automatically retrieved from the memory service.
+4. Retrieved memories are included in the LLM context.
+5. The user receives the response.
+6. Useful information from the conversation is automatically submitted to Mem0 for memory extraction and storage.
+7. Memory writing happens asynchronously without making the user wait for it to complete.
+
+The user should not have to explicitly invoke an MCP tool or ask SuperChat to remember something.
+
+Evaluate whether REST API integration, MCP integration or another existing integration pattern is most appropriate.
+
+Identify how memory-writing failures, retries, timeouts and duplicate requests should be handled using existing platform capabilities wherever possible.
+
+Do not assume that the portal backend is necessarily the correct integration point. Review the actual architecture and recommend where this functionality should live.
+
+5. Local application setup
+
+Provide step-by-step instructions for running the AI-DLC portal locally.
+
+Include:
+
+* Required software and dependencies.
+* Required environment variables.
+* Required credentials or access.
+* Frontend startup commands.
+* Backend startup commands.
+* Any dependent services that must be running.
+* Whether the orchestrator and microVM infrastructure are required for local testing.
+* How to access SuperChat locally.
+* How we can test the portal alongside our locally running memory service.
+
+Do not expose actual credentials or secrets.
+
+6. Proposed implementation plan
+
+Based on your findings, provide a simple, step-by-step plan for integrating the memory service with SuperChat.
+
+Identify:
+
+* Repositories that require changes.
+* Files that need to be modified.
+* Existing components that can be reused.
+* Required environment variables.
+* Authentication changes, if necessary.
+* Automatic memory search and context injection.
+* Asynchronous memory storage.
+* Error handling.
+* User isolation.
+* End-to-end testing.
+
+Keep the proposed implementation simple and consistent with the existing architecture.
+
+Constraints
+
+* This is an investigation and integration planning task.
+* Do not modify either repository yet.
+* Do not make changes to main.
+* Do not introduce unnecessary dependencies or infrastructure.
+* Do not redesign the existing portal or memory service.
+* Do not deploy anything.
+* Do not start project-level memory, graph memory or coding agent execution memory.
+
+At the end, provide your findings, local startup instructions, recommended integration approach, files that require changes and any outstanding questions or blockers.
+
+Stop after completing the investigation so that we can review the proposed approach before implementing it.
+
+
+---
+
+
+
+
+Final Code Quality, Configuration and Concurrency Review
 
 The initial code quality review and PostgreSQL migration have been completed successfully. All 253 unit tests and 53 integration tests are currently passing.
 
@@ -200,47 +336,7 @@ Preserve the existing:
 - REST API contracts.
 - MCP tool contracts.
 - Existing memory behavior.
-- Qdrant compatibility.
-
-Do not:
-
-- Introduce unnecessary frameworks or dependencies.
-- Rewrite working components without a compelling reason.
-- Modify the Mem0 library itself.
-- Implement SuperChat integration.
-- Implement microVM integration.
-- Implement graph memory.
-- Redesign authentication.
-- Delete existing application data.
-- Modify actual Vault secrets.
-- Deploy anything to Kubernetes or OpenShift.
-- Merge or push changes without approval.
-
-Helm and deployment configuration files may be updated and validated locally as part of this task.
-
-If you identify significant architectural changes or changes to existing behavior, document them separately instead of implementing them without approval.
-
-## 9. Expected deliverables
-
-At the end, provide:
-
-1. Issues identified.
-2. Improvements implemented.
-3. Files modified or removed.
-4. Configuration changes and their reasoning.
-5. Helm configuration changes.
-6. Final separation of application defaults, environment-specific overrides and secrets.
-7. Concurrency and asynchronous operation improvements.
-8. PostgreSQL connection and service lifecycle management.
-9. Obsolete functionality removed or retained, with reasoning.
-10. Test results before and after the changes.
-11. Any application behavior changes.
-12. Remaining technical debt, security gaps and deployment considerations.
-
-Keep the changes focused, practical and easy to review.
-
-The objective is to leave the codebase in a clean, reliable state without drifting away from the working implementation.
-
+- 
 ---
 
 ## Immediate Book of Work
