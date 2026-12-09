@@ -1,146 +1,193 @@
-# Task 3 — Migrate the actual Mem0 service to PostgreSQL
+# Task 3A — Migrate the actual Mem0 service to PostgreSQL and validate locally
 
-All PostgreSQL proof-of-concept testing, embedding validation, indexing benchmarks and storage investigations have been completed.
+All PostgreSQL connectivity, proof-of-concept, embedding and indexing investigations have been completed successfully.
 
-We are now ready to migrate the actual Mem0 service from Qdrant to PostgreSQL.
+Review the findings and existing changes in PR #15 before starting.
 
-## Final configuration
+We have finalized the following decisions:
 
 - Database: context_engine
 - Schema: mem0
-- Permanent collection/table: memory_store
-- Vector provider: pgvector
-- Embedding model: existing Lumina text-embedding-3-large model
+- Mem0 version: 2.2.1
+- Vector storage: PostgreSQL + pgvector
+- Embedding model: Existing text-embedding-3-large through Lumina Gateway
 - Embedding dimensions: 1536
-- HNSW: disabled
-- B-tree index on user_id using the expression validated in the benchmark
-- Retain Mem0's existing GIN full-text index
-- Graph memory: disabled
-- Telemetry: disabled
+- HNSW: Disabled
+- Search strategy: Exact vector search
+- User filtering: B-tree index on the user_id expression used in Mem0's actual SQL queries
+- Keyword search: Retain the GIN index created by Mem0
+- Graph memory: Disabled
+- Telemetry: Disabled
 
-IMPORTANT: We do not need to inspect, export, re-embed or migrate any existing Qdrant user memories. We are starting with a fresh PostgreSQL memory store.
+The objective of this task is to migrate the actual Mem0 application to PostgreSQL and get the complete service working locally.
 
-## Step 1 — Update application configuration
+We do not need to inspect or migrate existing Qdrant memories. We are starting with a fresh PostgreSQL memory store.
 
-- Review the completed PostgreSQL proof of concept and final investigation.
-- Introduce a configurable vector storage provider, such as MEM0_VECTOR_STORE.
-- Support pgvector as the new storage provider.
-- Temporarily retain Qdrant as a rollback option.
+Deployment will be handled as a separate task.
+
+## 1. Update application configuration
+
+- Review the existing application initialization and configuration.
+- Introduce MEM0_VECTOR_STORE as a configurable storage provider.
+- Reuse the existing Qdrant configuration as a temporary compatibility option.
+- Introduce the pgvector configuration using the validated proof-of-concept implementation.
 - Use PGVECTOR_VECTOR_SIZE=1536 for PostgreSQL.
-- Keep QDRANT_VECTOR_SIZE=3072 for Qdrant.
-- Ensure the embedding model returns the appropriate dimensions for the selected provider.
-- Update the environment variable configuration and documentation.
-- Remove deprecated configuration where safe.
-- Validate configuration at startup and provide clear errors for mismatched dimensions or missing credentials.
-- Do not silently fall back to Qdrant if PostgreSQL is unavailable.
+- Keep QDRANT_VECTOR_SIZE=3072 for the existing Qdrant configuration.
+- Ensure the embedding dimensions are automatically derived from the selected storage provider.
+- Remove unnecessary references to the deprecated LLM_EMBEDDING_DIMS variable.
+- Update the example environment configuration where permitted.
+- Explicitly select PostgreSQL for local testing.
+- Do not silently fall back to Qdrant if PostgreSQL connectivity fails.
+- Do not hardcode credentials or commit secrets.
 
-## Step 2 — Implement PostgreSQL connectivity
+## 2. Implement PostgreSQL connectivity
 
-- Reuse the PostgreSQL connectivity settings and existing corporate PostgreSQL client wherever compatible.
-- Use Mem0's native pgvector provider rather than creating an unnecessary custom provider.
-- Add the required PostgreSQL dependencies to the project.
-- Verify compatibility with the Python 3.14 deployment image, since the proof of concept used Python 3.11.
-- Reuse the existing approved secrets management mechanism.
-- Use RW credentials for normal application execution.
-- Keep DBO credentials limited to database setup.
-- Configure a small connection pool, initially a maximum of 3 to 5 connections per replica.
-- Ensure all database operations use the dedicated mem0 schema.
+- Reuse the validated PostgreSQL connection configuration.
+- Use the corporate PostgreSQL instance, context_engine database and mem0 schema.
+- Use RW credentials for normal application operations.
+- Configure the required database search path.
+- Use a small, configurable connection pool because PostgreSQL is shared with other applications.
+- Add the required PostgreSQL dependencies to the project and dependency lock files.
+- Verify dependency compatibility with the application's declared Python version.
+- Implement appropriate connection error handling.
+- Avoid duplicating existing PostgreSQL client functionality unnecessarily.
 
-## Step 3 — Create the permanent memory store
+## 3. Initialize the permanent memory table
 
-- Create the permanent mem0.memory_store table using the validated Mem0 configuration.
-- Use vector(1536).
-- Disable HNSW indexing.
-- Create the validated B-tree index on user_id.
-- Retain the GIN full-text index created by Mem0.
-- Ensure database initialization is safe and repeatable.
-- Address the hardcoded public schema assumptions identified during the investigation.
-- Verify table ownership and permissions.
-- Ensure multiple service instances can start without conflicting database initialization.
+Create a permanent collection/table named memory_store inside the mem0 schema, provided it does not already exist or conflict with another service.
 
-Do not create unnecessary tables or indexes.
+The expected structure is:
 
-Do not modify other application schemas.
+- id: UUID primary key
+- vector: vector(1536)
+- payload: JSONB
 
-## Step 4 — Handle SQLite temporarily
+Configure Mem0 to:
 
-We have confirmed that SQLite maintains both memory change history and recent input messages used during memory extraction.
+- Disable HNSW.
+- Retain its existing GIN full-text index.
+- Create the appropriate B-tree index for user_id filtering.
+- Initialize tables and indexes safely across repeated application starts.
+- Verify that all database objects are created within the mem0 schema.
+- Avoid creating redundant tables or indexes.
 
-For this implementation:
+Investigate and safely handle Mem0's hardcoded public-schema assumption without unnecessarily modifying the Mem0 library.
 
-- Retain the existing SQLite functionality temporarily.
-- Configure a writable local directory suitable for Kubernetes/OpenShift development deployments.
-- Verify that Mem0 can operate without the Qdrant PVC.
-- Do not silently disable memory history or recent message functionality.
-- Document the limitations of per-pod SQLite storage.
-- Do not implement the custom PostgreSQL history manager yet.
+Keep initialization and runtime permissions as restricted as possible.
 
-We will address PostgreSQL-backed history and message storage as the next separate task.
+## 4. Retain SQLite temporarily
 
-Temporary SQLite storage is for development validation. Do not assume it is approved for production.
+We have confirmed that SQLite currently stores memory change history and recent input messages used for memory extraction.
 
-## Step 5 — Update deployment configuration
+For this task:
 
-- Add the PostgreSQL configuration to Helm and Kubernetes deployment settings.
-- Configure the required secrets through Vault.
-- Verify Lumina Gateway credentials.
-- Verify PostgreSQL connectivity from the deployed Kubernetes environment.
-- Support running the PostgreSQL-backed Mem0 service without the Qdrant PVC.
-- Keep the existing Qdrant deployment and PVC untouched until the new service has been validated.
+- Retain the existing SQLite functionality.
+- Configure an explicit writable local storage location.
+- Verify that memory history and recent message functionality continue working.
+- Verify what happens when a fresh application instance starts with an empty local directory.
+- Do not silently disable history or message storage.
+- Do not implement the PostgreSQL history adapter yet.
 
-Do not delete the existing Qdrant data or deployment. No existing memory migration is required.
+Replacing SQLite with PostgreSQL will be handled as a separate task.
 
-## Step 6 — Test the actual service
+## 5. Validate existing REST APIs and MCP tools
 
-Run tests against the actual Mem0 application rather than only the standalone PoC script.
+Start the actual Mem0 application locally using the PostgreSQL configuration.
 
-Validate:
+Do not limit testing to the standalone proof-of-concept script.
 
-- Application startup.
-- REST API functionality.
-- MCP memory tools.
-- Add, get, search, update and delete operations.
-- User and agent memory separation.
-- Access controls for retrieval, updates and deletion by memory ID.
-- Memory persistence after process and pod restarts.
-- Multiple Mem0 instances accessing the same PostgreSQL store.
-- Concurrent memory operations.
-- PostgreSQL connection failure handling.
-- Search performance using the B-tree index.
-- Operation without the Qdrant PVC.
-- Existing API compatibility.
-- Existing asynchronous memory functionality, if present.
+Test all existing REST API endpoints and MCP memory tools, including:
 
-Use synthetic data for testing.
+- Add memory.
+- Search memory using natural language.
+- Retrieve memory.
+- List memories.
+- Update memory.
+- Delete memory.
+- Retrieve memory history.
+- Existing asynchronous memory operations, if available.
 
-## Step 7 — Database cleanup
+Maintain backward compatibility with the existing API and MCP contracts.
 
-Prepare the removal of the four known PoC and benchmark tables.
+Review how the current service maps agent names to Mem0's user_id.
 
-Verify that they contain only test data, have no dependencies and are not being consumed by another service.
+Determine whether the service can already accept separate authenticated user and agent identifiers.
 
-Execute cleanup only after explicit approval.
+Document any changes that will be required for SuperChat integration. Do not silently change existing identifier semantics or claim user isolation if the current API cannot distinguish individual users.
 
-Retain the mem0 schema and permanent memory_store table.
+## 6. Perform local integration testing
 
-## Final deliverables
+Use synthetic test data only.
 
-Provide:
+Validate the following:
 
-- Files changed.
-- Updated application configuration.
-- PostgreSQL initialization code.
-- Database table and index definitions.
-- Updated dependencies.
-- Helm and Kubernetes changes.
-- Test results.
-- Remaining SQLite dependencies.
-- Deployment and rollback instructions.
-- Outstanding blockers.
+- The actual application starts successfully with PostgreSQL.
+- Memory text and embeddings are stored in PostgreSQL.
+- Embeddings contain exactly 1536 dimensions.
+- Memory search returns the expected results.
+- Memory survives application restarts.
+- Two local service instances can retrieve the same persisted memories.
+- Memory scopes remain isolated.
+- Direct retrieval, update and deletion by memory ID enforce the appropriate scope.
+- The application handles PostgreSQL connection failures correctly.
+- The application handles Lumina Gateway failures correctly.
+- Concurrent memory-writing operations behave correctly.
+- Existing memory history functionality continues working locally.
+- The application operates without requiring Qdrant.
+- No persistent vector data is written to the local filesystem.
+- No unrelated database schemas or tables are modified.
 
-Do not start SuperChat integration, microVM integration or graph memory implementation yet.
+Run the existing unit tests and add integration tests where needed.
 
-Stop after the actual PostgreSQL-backed Mem0 service has been implemented and validated in the development environment.
+Report tests that cannot be performed or fail. Do not assume functionality is working based only on the earlier proof of concept.
+
+## 7. Review temporary database objects
+
+We previously created four temporary PoC and benchmark tables.
+
+- mem0.poc_memory_store
+- mem0.poc_memory_store_1536
+- mem0.poc_bench_1536
+- mem0.poc_bench_3072
+
+Keep them separate from the permanent application table.
+
+Do not delete them until cleanup is explicitly approved.
+
+Provide the final database inventory showing permanent and temporary tables.
+
+## 8. Constraints
+
+- Do not inspect or migrate existing Qdrant memories.
+- Do not modify Kubernetes configurations.
+- Do not modify Helm charts.
+- Do not modify GitOps configurations.
+- Do not modify Vault secrets.
+- Do not deploy the application.
+- Do not delete the existing Qdrant deployment or PVC.
+- Do not implement SuperChat integration.
+- Do not implement graph memory.
+- Do not implement microVM integration.
+- Do not introduce unnecessary infrastructure or refactor unrelated functionality.
+
+## Expected deliverables
+
+At the end, provide:
+
+1. Files modified.
+2. Updated application configuration.
+3. Required environment variables without secret values.
+4. Instructions for starting the service locally.
+5. PostgreSQL table structure and indexes.
+6. REST API test results.
+7. MCP tool test results.
+8. Restart and multiple-instance test results.
+9. User and agent memory identifier handling.
+10. Remaining SQLite dependencies.
+11. Any limitations, failed tests or outstanding issues.
+12. Confirmation of whether the actual Mem0 service can operate locally with PostgreSQL instead of Qdrant.
+
+Stop after completing and validating the local Mem0 service migration. Do not proceed with deployment.
 ---
 
 ## Immediate Book of Work
