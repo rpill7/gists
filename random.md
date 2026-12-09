@@ -1,189 +1,214 @@
-# Task — Code Quality Review, Cleanup and Refactoring
 
-The Mem0 service has now been migrated to PostgreSQL for vector storage, memory history and recent-message storage.
+# Task — Final Code Cleanup, Concurrency Improvements and Helm Configuration
 
-Before proceeding with further integration or deployment, I want to perform a thorough code quality review of the existing repository.
+The previous code quality review and cleanup have been completed successfully. All 253 unit tests and 53 integration tests are passing.
 
-The objective is to make the code clean, simple, reusable, maintainable and production-ready without unnecessarily changing the existing architecture or functionality.
+Review the current uncommitted changes and the findings from the previous task before proceeding.
 
-## 1. Review the existing codebase
+I want to address the remaining improvements while keeping the existing architecture and functionality intact.
 
-- Review the overall repository structure and application flow.
-- Understand how the REST APIs, MCP tools, memory service, PostgreSQL, Lumina Gateway and configuration components interact.
-- Pay particular attention to the changes introduced during the PostgreSQL migration.
-- Identify poorly organized code, unnecessary complexity and inconsistent coding patterns.
-- Identify areas where the same functionality has been implemented multiple times.
+## 1. Fix blocking operations inside asynchronous endpoints
 
-## 2. Remove dead and redundant code
+The current REST endpoints are asynchronous but call synchronous Mem0 operations, which can block other requests handled by the same worker.
 
-Identify and safely remove:
+- Review all REST endpoints and MCP tools for blocking operations.
+- Identify synchronous Mem0, PostgreSQL and Lumina Gateway calls that block asynchronous request processing.
+- Use the existing framework's thread pool capabilities where appropriate.
+- Ensure slow memory operations do not block unrelated requests.
+- Keep concurrency bounded to avoid overwhelming PostgreSQL or Lumina Gateway.
+- Review thread safety when sharing the Mem0 service instance and PostgreSQL connection pool.
+- Ensure resources are released correctly during failures, timeouts and application shutdown.
+- Preserve existing API response structures and error handling.
 
-- Unused imports.
-- Unused functions and classes.
-- Unused variables and configuration parameters.
-- Duplicate implementations.
-- Unreachable code.
-- Obsolete comments.
-- Unnecessary wrappers and helper functions.
-- Deprecated configuration references that are no longer required.
-- Temporary debugging code.
-- Unnecessary Python dependencies.
+Do not introduce Celery, Redis, additional workers or new infrastructure unnecessarily.
 
-Before removing anything, verify that it is not being used indirectly through configuration, REST APIs, MCP tools, deployment scripts or existing application integrations.
+Also distinguish between making synchronous operations non-blocking and running memory writes as background operations. Do not change existing memory-writing response semantics as part of this cleanup.
 
-Retain useful test scripts and benchmark results, but organize them appropriately.
+Add tests demonstrating that a slow memory operation does not block an unrelated request.
 
-## 3. Review PostgreSQL client implementation
+## 2. Consolidate memory service initialization
 
-I want PostgreSQL connectivity to be managed from a common place rather than having different components implement their own connection logic.
+We now have get_memory_service and create_memory_service, which appear to provide overlapping functionality.
 
-Review the existing PostgreSQL client and ensure that:
+- Review both functions and all their usages.
+- Determine whether create_memory_service is consumed externally or required by existing tests.
+- Consolidate initialization into one common implementation wherever possible.
+- Preserve backward compatibility if create_memory_service is part of an existing public interface.
+- Remove the redundant implementation if it is genuinely unused.
+- Ensure REST APIs and MCP tools share the same Mem0 service instance within each worker process.
+- Ensure each worker maintains only one required PostgreSQL connection pool.
+- Verify startup and shutdown behavior, including multiple worker processes.
+- Ensure no database connections are created prematurely during module imports.
 
-- Database connectivity is centralized wherever possible.
-- Connection pooling is managed consistently.
-- Connection settings come from a common configuration.
-- Memory storage, history storage and recent-message storage reuse the common client or connection pool wherever supported.
-- Connections are properly acquired, released and closed.
-- Database operations have consistent error handling and transaction management.
-- SQL queries are parameterized.
-- Connection pools are not unnecessarily created for every request or component.
-- Database initialization is separated logically from normal database operations.
+Do not introduce unnecessary singleton wrappers, factories or additional abstraction layers.
 
-If Mem0's native pgvector implementation requires its own connection management, retain it where necessary. Do not force everything through a custom client if doing so requires modifying Mem0 internals or introduces unnecessary complexity.
+## 3. Clean up Memgraph and obsolete graph configurations
 
-Document why any separate connection pools are required.
+Our installed Mem0 2.x implementation does not use the existing Memgraph configuration, according to the previous investigation.
 
-## 4. Review Lumina Gateway integration
+- Verify this against the installed Mem0 version and actual application initialization.
+- Identify all unused Memgraph and graph-store configurations.
+- Remove obsolete configuration variables, classes, imports, dependencies and documentation where they are genuinely unused.
+- Remove corresponding obsolete Helm configuration entries.
+- Review environment examples and deployment templates for leftover graph-related references.
+- Verify that removing these configurations does not affect normal Mem0 functionality.
 
-Apply the same principles to the LLM and embedding integrations.
+Do not implement new graph memory functionality.
 
-- Centralize common gateway configuration and authentication.
-- Reuse existing clients wherever appropriate.
-- Avoid duplicating HTTP request logic.
-- Ensure consistent timeout and error handling.
-- Ensure embedding dimensions are derived from the selected storage provider.
-- Verify that secrets, API keys and tokens are never logged.
-- Ensure resources and HTTP connections are properly managed.
+We will evaluate graph memory separately when there is a clear requirement.
 
-## 5. Review the memory service and storage components
+## 4. Update Helm configurations for PostgreSQL
 
-Review how the following components are organized:
+We are now ready to prepare the Helm configurations for the PostgreSQL-backed Mem0 service.
 
-- Mem0 initialization.
-- PostgreSQL vector storage.
-- PostgreSQL history manager.
-- Recent-message storage.
-- REST APIs.
-- MCP tools.
-- Asynchronous memory operations.
-- History retry mechanism.
-- Health and readiness endpoints.
+Review the existing Helm charts, values files, deployment templates and environment variable mappings.
 
-Ensure that each component has a clear responsibility.
+Update them to support the following configuration:
 
-Where REST APIs and MCP tools perform the same memory operations, reuse common service-layer functionality rather than maintaining duplicate business logic.
+- MEM0_VECTOR_STORE=pgvector
+- MEM0_HISTORY_STORE=postgres
+- PGVECTOR_VECTOR_SIZE=1536
+- POSTGRES_DATABASE=context_engine
+- PostgreSQL schema: mem0
+- HNSW disabled
+- Existing B-tree and exact vector search strategy
+- Mem0 telemetry disabled
 
-Preserve existing memory behavior, history ordering, scope separation, retention behavior and failure handling.
+Review the following:
 
-Do not modify the Mem0 library itself.
+- PostgreSQL host and port configuration.
+- RW database credentials through existing secret references.
+- Lumina Gateway configuration and secret references.
+- Connection pool limits.
+- Service worker configuration.
+- Health and readiness probes.
+- Writable temporary storage for config.json and other nonpersistent files.
+- Resource requests and limits.
+- Compatibility with multiple application replicas.
 
-## 6. General Python code quality
+Calculate the maximum PostgreSQL connections based on the number of replicas, workers per replica and connection pool size. Ensure the configuration is reasonable for our shared corporate PostgreSQL instance.
 
-Follow practical Python engineering standards:
+Remove deprecated LLM_EMBEDDING_DIMS references and obsolete configuration entries.
 
-- Clear and consistent naming.
-- Small, focused functions.
-- Appropriate type hints.
-- Clear function signatures.
-- Consistent exception handling.
-- Meaningful logging.
-- Useful documentation where necessary.
-- Proper resource management.
-- Thread safety and concurrency handling.
-- Testable components.
-- Consistent formatting.
+For the PostgreSQL deployment configuration, identify and remove unnecessary Qdrant service dependencies, volume mounts and PVC requirements from the rendered manifests.
 
-Avoid excessive abstraction, unnecessary design patterns, additional frameworks or classes that do not provide meaningful value.
+Retain Qdrant compatibility as an optional configuration until we have completed deployment validation.
 
-Prefer straightforward code that another developer can easily understand and maintain.
+Do not delete existing Qdrant resources or PVCs from Kubernetes. Do not change existing production defaults without approval.
 
-## 7. Configuration and repository structure
+Validate the updated Helm configuration using helm lint and helm template, where available.
 
-- Review environment variable management.
-- Remove configuration duplication where safe.
-- Ensure configuration defaults are consistent.
-- Review pyproject.toml and requirements.txt for unnecessary or inconsistent dependencies.
-- Ensure README documentation reflects the current implementation.
-- Review the organization of application code, scripts, unit tests and integration tests.
-- Keep the existing repository structure unless there is a compelling reason to change it.
+Do not execute helm install, helm upgrade or deploy anything.
 
-## 8. Testing and regression validation
+## 5. Review the history retry mechanism
 
-Before making changes, run the existing tests and establish a baseline.
+The current PostgreSQL history manager uses a bounded in-memory retry queue when memory storage succeeds but history persistence fails.
 
-After making changes, rerun all applicable tests, including:
+Review the implementation for:
 
-- Unit tests.
-- PostgreSQL integration tests.
-- REST API tests.
-- MCP tool tests.
-- Memory creation, retrieval, search, update and deletion.
-- Memory history and recent-message persistence.
-- Asynchronous memory operations.
-- Concurrent memory operations.
+- Thread safety.
+- Duplicate history records during retries.
+- Correct ordering of pending history records.
+- Queue size limits and overflow handling.
+- Retry limits and error handling.
+- Application shutdown behavior.
+- Database outage and recovery.
+- Pending history records being replayed after a user clears their memories.
+- Whether health checks are performing database writes or retry processing.
+- Logging and visibility into pending or failed history operations.
+
+Implement straightforward reliability improvements where possible without introducing new infrastructure.
+
+Investigate whether a durable retry mechanism or a shared database transaction is feasible using the existing PostgreSQL implementation.
+
+Do not assume that writing pending records to the same unavailable PostgreSQL database solves the database outage problem.
+
+If guaranteeing history persistence requires significant changes to Mem0 or the application architecture, document the proposed solution as a separate task rather than implementing it now.
+
+Do not silently discard history records or claim guaranteed audit persistence when the current implementation cannot provide it.
+
+## 6. Final code quality review
+
+Review the changes once more and ensure:
+
+- No duplicate database clients or unnecessary connection pools.
+- No duplicate gateway configuration.
+- No redundant service initialization.
+- No unused dependencies or imports.
+- No obsolete configuration variables.
+- Consistent naming and error handling.
+- No credentials, tokens or secrets written to logs.
+- Proper application startup and shutdown.
+- Clear and updated README documentation.
+- Minimal changes to the existing repository structure.
+
+Fix any existing secret logging immediately.
+
+Do not redesign authentication or change memory identifier semantics as part of this task.
+
+## 7. Testing
+
+Run the existing tests before and after making the changes.
+
+Validate:
+
+- All unit tests.
+- All PostgreSQL integration tests.
+- REST APIs and MCP tools.
+- Concurrent requests.
+- Non-blocking request processing.
+- Memory persistence across restarts.
 - Multiple service instances.
-- Restart and recovery tests.
-- Database and gateway failure handling.
-- Existing Qdrant compatibility tests, where applicable.
+- Multiple worker initialization.
+- History and recent-message persistence.
+- Database outage and recovery.
+- History retry behavior.
+- Qdrant backward compatibility.
+- Helm lint and rendered manifest validation.
 
-Run the project's existing linting and formatting tools.
+Do not weaken existing tests simply to make the changes pass.
 
-Use synthetic test data only.
+Use synthetic data only.
 
-Do not weaken, remove or change test expectations simply to make the refactored code pass.
+## 8. Constraints
 
-## 9. Important constraints
-
-This is a controlled cleanup and refactoring exercise, not an architecture redesign.
-
-- Do not introduce new features.
-- Do not change existing REST API or MCP contracts.
-- Do not change the current database table structure.
+- Do not redesign the application architecture.
+- Do not modify Mem0 library internals.
+- Do not change the database table structure.
 - Do not change embedding models or dimensions.
-- Do not change the B-tree and exact vector search strategy.
-- Do not change memory identifier semantics.
-- Do not redesign authentication as part of this task.
-- Do not remove or weaken existing security controls.
-- Do not remove Qdrant compatibility yet.
-- Do not introduce unnecessary dependencies.
-- Do not modify unrelated components.
-- Do not modify Kubernetes, Helm, GitOps or Vault configurations.
-- Do not deploy anything.
+- Do not introduce HNSW or other vector indexes.
+- Do not change REST API or MCP contracts.
+- Do not redesign authentication.
+- Do not introduce new frameworks or infrastructure.
+- Do not migrate existing Qdrant memories.
 - Do not delete existing database tables or application data.
+- Do not modify live Vault secrets.
+- Do not deploy anything.
 - Do not start SuperChat or microVM integration.
 
-If you identify a change that requires significant refactoring, an architectural decision or a change in existing behavior, document it as a recommendation rather than implementing it without approval.
+Keep changes focused and reviewable. If something is already implemented correctly, leave it alone.
 
-## 10. Expected deliverables
+## Expected deliverables
 
-First, briefly summarize the issues identified and the proposed cleanup approach. Then proceed with safe, low-risk improvements.
+Provide:
 
-At the end, provide:
+1. Files modified and removed.
+2. Blocking operations identified and corrected.
+3. Memory service initialization before and after.
+4. PostgreSQL connection management summary.
+5. Obsolete graph configurations removed.
+6. Helm configuration changes.
+7. Rendered PostgreSQL deployment configuration and connection limits.
+8. History retry improvements.
+9. Test results before and after.
+10. Remaining limitations and technical debt.
+11. Any changes requiring separate approval.
 
-1. Code quality issues identified.
-2. Files modified and removed.
-3. Dead and redundant code removed.
-4. Common clients and reusable components introduced or consolidated.
-5. PostgreSQL connection management before and after.
-6. Dependencies removed or consolidated.
-7. Any changes in application behavior.
-8. Test results before and after refactoring.
-9. Remaining technical debt.
-10. Recommendations that require separate approval.
+Keep the changes ready for review in the existing PR #15. Do not merge the PR or deploy the application.
 
-Keep the changes focused, reviewable and easy to understand.
+Stop after completing the implementation and local validation.
 
-The goal is to leave the codebase in a better state without drifting away from what we have already successfully built.
+
 ---
 
 ## Immediate Book of Work
