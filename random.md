@@ -1,66 +1,44 @@
-I have reviewed the findings. Let's finalize the changes and prepare both repositories for PR review.
+I have reviewed the final results. Let's complete the remaining items and prepare both branches for pushing.
 
-Repositories:
-- ~/Developer/lra0-mem0-service
-- ~/Developer/lra0-portal
+### 1. Portal repository
 
-### 1. Portal changes
+- Change MUSE_MEMORY_MIN_RELATIVE_SCORE from 0.5 to 0.45 based on the latest test findings.
+- Keep it configurable in config.py.
+- Ensure the change remains specific to SuperChat and does not affect the common Mem0Client or project memory.
+- Rerun the relevant memory tests, including specific, broad and multi-topic questions.
+- Commit the change to the existing SuperChat memory integration feature branch.
 
-- Apply the proposed relative cutoff patch with a configurable default ratio of 0.5.
-- Keep the configuration default in config.py.
-- Implement this within the SuperChat-specific memory integration, preferably muse_memory.py, rather than changing the behavior of the common Mem0Client.
-- Ensure existing project memory functionality remains unaffected.
-- Verify that the cutoff works correctly with the actual Mem0 search scores.
-- Test specific questions, broad questions, multi-topic questions, empty results and conflicting memories.
-- Retain the existing timing logs.
-- Document that relative filtering improves retrieval relevance but does not actually replace outdated memories.
+### 2. Memory service repository
 
-Do not introduce additional LLM calls or modify the underlying Mem0 search and storage functionality.
+Investigate the newly created memory_store_entities table.
 
-### 2. Memory service changes
+- Identify where and why Mem0 creates it.
+- Determine its purpose, columns, indexes and storage requirements.
+- Verify whether it is required by our installed Mem0 version.
+- Verify user and agent separation, and what happens to entity records when memories are deleted.
+- Confirm that it does not introduce any unexpected external graph database dependency.
+- If it is legitimate Mem0 functionality, retain it and update the database inventory, documentation and integration test accordingly.
+- Do not delete the table or weaken the test simply to make it pass.
 
-- Review the gateway timeout and retry configuration in relation to the portal's memory write timeout.
-- Determine whether reducing the gateway timeout to 20–30 seconds is appropriate without negatively affecting existing consumers.
-- Do not blindly increase or decrease timeouts. Make changes only if justified by the findings.
-- Review whether the temporary timing measurements can be incorporated into existing service logging in a clean, lightweight manner.
-- Capture extraction time, embedding time, database operation time, connection wait, retries and total operation time where practical.
-- Reuse existing logging and configuration functionality.
-- Never log credentials, tokens, user messages or memory content.
+Review and commit my existing app/mcp_auth.py logging security fix into PR #15.
 
-Keep these changes limited to configuration, logging and straightforward reliability improvements.
+Ensure authentication behavior remains unchanged and that authorization headers, tokens and secrets are never logged.
 
-### 3. Preserve the existing foundation
+### 3. Final verification
 
-Do not change:
+- Rerun the applicable unit and integration tests in both repositories.
+- Verify the final Git status and complete diff.
+- Confirm that no unintended files, credentials, local settings or temporary scripts are included.
+- Keep .claude/settings.json out of the PR.
+- Verify the intended portal PR target branch and document the potential overlap with PR #49.
+- Document the remaining timeout, authentication and background-write reliability limitations.
+- Provide the final commit IDs, test results and PR summaries.
 
-- PostgreSQL client or connection pool architecture.
-- Database tables or schemas.
-- Embedding model or dimensions.
-- B-tree indexing or exact vector search.
-- PostgreSQL history manager.
-- Existing REST API or MCP contracts.
-- Memory identifier and authentication behavior.
-- Existing project memory functionality.
-- Automatic memory retrieval and background storage architecture.
+Do not introduce new features, change the foundational memory architecture or perform additional broad refactoring.
 
-Do not modify the Mem0 library itself or introduce unnecessary abstractions.
+Commit the approved changes locally. Do not push, merge or deploy until I review the final results.
 
-### 4. Final validation and PR preparation
-
-- Run all applicable unit and integration tests in both repositories.
-- Verify that automatic memory storage and retrieval continue working.
-- Verify that slow or failed memory operations do not break SuperChat.
-- Review the complete Git diff and status of both repositories.
-- Identify committed, uncommitted and untracked changes.
-- Ensure no secrets, temporary files or synthetic test data are included.
-- Prepare separate PR summaries for the memory service and portal.
-- Identify outstanding security requirements and deployment dependencies.
-
-Do not perform another broad refactoring exercise.
-
-Do not push, merge or deploy anything yet.
-
-Stop after providing the final test results and confirming whether both branches are ready for PR review.
+Stop after confirming that both branches are ready to push.
 
 ## Immediate Book of Work
 
