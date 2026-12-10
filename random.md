@@ -35,6 +35,38 @@ Provide the findings, measurements, root causes and recommended improvements.
 
 ----
 
+## S Discussion — December 10, 2026
+
+**Layer 1 — SuperChat Memory**
+- Complete the existing memory integration and deployment first.
+- Avoid spending excessive time refining functionality that is already working.
+- Validate the implementation in the shared environment.
+
+**Layer 3 — Codebase Understanding**
+- Existing internal Understand functionality is already substantially built and demonstrated.
+- Do not rebuild the codebase understanding capability.
+- Coordinate with Ryan and reuse existing functionality where required.
+
+**Layer 4 — Agent Execution & Working Session Memory**
+- Multiple agents may work on the same project and contribute to or correct each other's work.
+- Agents need shared working session context.
+- Introduce the concept of checkpoints to understand what was accomplished between different stages of execution.
+- Track which agent worked on which area of the codebase.
+- Allow subsequent agents to understand and continue previous work.
+- Maintain project-level execution context across multiple sessions and microVMs.
+- Investigate existing harness session management and orchestration capabilities before building anything new.
+- Determine the appropriate storage and retrieval solution.
+- Keep working session memory, checkpoint memory and audit history logically separate.
+
+**Outstanding decisions**
+- Checkpoint structure and frequency.
+- Session persistence and recovery mechanism.
+- How agents share execution context.
+- Integration with Git and existing orchestration services.
+- Final storage technology for Layer 4.
+- No new prioritization decision regarding Layer 2 was made during this discussion.
+- ----
+
 ## Immediate Book of Work
 
 - [x] Understand the four memory layers.
