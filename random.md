@@ -1,44 +1,30 @@
-I have reviewed the final results. Let's complete the remaining items and prepare both branches for pushing.
+The latest results look good. I'm happy with the current implementation and do not want to introduce any further architectural changes.
 
-### 1. Portal repository
+Before pushing, please complete the following:
 
-- Change MUSE_MEMORY_MIN_RELATIVE_SCORE from 0.5 to 0.45 based on the latest test findings.
-- Keep it configurable in config.py.
-- Ensure the change remains specific to SuperChat and does not affect the common Mem0Client or project memory.
-- Rerun the relevant memory tests, including specific, broad and multi-topic questions.
-- Commit the change to the existing SuperChat memory integration feature branch.
+1. Verify that mem0.memory_store_entities is still empty, is not required by our current Mem0 configuration and has no active consumers or dependencies.
 
-### 2. Memory service repository
+2. If confirmed, remove only this unused table from our development database. Do not use CASCADE or modify any other tables or schemas.
 
-Investigate the newly created memory_store_entities table.
+3. Restart the memory service and perform a memory add and search operation to verify that the optional entity table is no longer created unnecessarily.
 
-- Identify where and why Mem0 creates it.
-- Determine its purpose, columns, indexes and storage requirements.
-- Verify whether it is required by our installed Mem0 version.
-- Verify user and agent separation, and what happens to entity records when memories are deleted.
-- Confirm that it does not introduce any unexpected external graph database dependency.
-- If it is legitimate Mem0 functionality, retain it and update the database inventory, documentation and integration test accordingly.
-- Do not delete the table or weaken the test simply to make it pass.
+4. Retain Mem0's native entity-linking capability. Do not modify the Mem0 library or prevent the table from being created in the future if that functionality is intentionally enabled.
 
-Review and commit my existing app/mcp_auth.py logging security fix into PR #15.
+5. Confirm that our current implementation requires only memory_store, mem0_history and mem0_messages.
 
-Ensure authentication behavior remains unchanged and that authorization headers, tokens and secrets are never logged.
+6. Verify the final Git status and ensure all intended changes are committed, with no credentials, local configuration files or temporary files included.
 
-### 3. Final verification
+7. Push the memory service feature branch and update the existing PR #15 against dev.
 
-- Rerun the applicable unit and integration tests in both repositories.
-- Verify the final Git status and complete diff.
-- Confirm that no unintended files, credentials, local settings or temporary scripts are included.
-- Keep .claude/settings.json out of the PR.
-- Verify the intended portal PR target branch and document the potential overlap with PR #49.
-- Document the remaining timeout, authentication and background-write reliability limitations.
-- Provide the final commit IDs, test results and PR summaries.
+8. Push the SuperChat memory integration feature branch and create the portal PR against lyra.
 
-Do not introduce new features, change the foundational memory architecture or perform additional broad refactoring.
+9. Mention the potential overlap with PR #49 in the portal PR description so that we can coordinate the merge order.
 
-Commit the approved changes locally. Do not push, merge or deploy until I review the final results.
+Include the final test results, implementation summary and known limitations in the respective PRs.
 
-Stop after confirming that both branches are ready to push.
+Do not merge or deploy either PR yet.
+
+Do not perform any further refactoring or introduce additional functionality.
 
 ## Immediate Book of Work
 
