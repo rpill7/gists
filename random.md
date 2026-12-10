@@ -1,3 +1,215 @@
+Task 4B — Integrate PostgreSQL-backed Mem0 with Muse / SuperChat
+
+The Task 4A investigation is complete. I have reviewed the findings and want to proceed with the local SuperChat memory integration.
+
+Our objective is to enable automatic personal memory in Muse using the existing Mem0 service without unnecessarily changing the portal architecture.
+
+1. Verify the repository and create a feature branch
+
+The intended portal repository is:
+
+~/Developer/dlc0-portal
+
+Your previous findings mentioned lra0-portal and the feat/dev-all-script branch.
+
+Verify the repository location, Git remote, current branch and intended target branch before making changes.
+
+Preserve any existing local changes.
+
+Prefer creating a new feature branch from the latest appropriate DLC0 main branch, such as feat/superchat-memory-integration.
+
+If the current development branch contains required functionality that is not available in main, explain the difference before incorporating those changes.
+
+Do not make implementation changes directly to main.
+
+2. Get the portal running locally
+
+Before implementing memory integration, help me get the existing portal working locally.
+
+Review the existing documentation and startup scripts.
+
+Provide the exact steps and commands required to:
+
+* Install frontend and backend dependencies.
+* Configure the required environment variables.
+* Initialize the local application database.
+* Start the frontend and backend.
+* Authenticate through the existing supported login mechanism.
+* Access Muse through the welcome page.
+* Send a message and receive a response.
+
+Reuse the existing local development and test setup.
+
+Do not introduce a new authentication bypass. If real LDAP login is unavailable, use only the existing approved local test setup with synthetic users.
+
+Establish that Muse works before introducing memory changes.
+
+3. Reuse the existing Mem0 client
+
+Review the existing Mem0Client in backend/app/services/platform/clients.py.
+
+Reuse the existing client and configuration rather than creating another client.
+
+Determine the simplest way to support personal memory identifiers while preserving the existing project memory functionality.
+
+Verify that the existing client correctly sends the X-API-Key header expected by our memory service.
+
+Do not import the Mem0 server package into the portal.
+
+Maintain backward compatibility with existing project memory consumers.
+
+4. Identify the authenticated user
+
+Use the server-validated user identity available through ctx.user.id.
+
+Our decisions for the initial implementation are:
+
+* LDAP and GitHub identities remain separate.
+* Do not merge accounts based on email addresses.
+* Guest users should not have persistent memory.
+* Personal memory must remain separate from project memory.
+* Personal memory must persist across different conversations.
+
+Use a deterministic user-specific memory identifier, such as:
+
+muse-user- followed by a SHA-256 hash of the authenticated user ID.
+
+Never accept the personal memory identifier directly from the frontend or request body.
+
+Derive it on the server from the authenticated session.
+
+Review the existing memory service contract and determine whether any changes are genuinely necessary.
+
+5. Implement automatic memory retrieval
+
+Review backend/app/routers/muse.py and identify the appropriate integration point before the LLM call.
+
+When an authenticated user submits a message:
+
+1. Identify the authenticated user.
+2. Derive their personal memory identifier.
+3. Search the existing Mem0 service for relevant memories.
+4. Include relevant memories in the LLM context.
+5. Continue with the existing response generation flow.
+
+Preserve the existing 20-message conversation window, older conversation recall and project context functionality.
+
+Do not replace existing recall with Mem0.
+
+Keep retrieved personal memories in a clearly separated context section. Treat them as contextual information, not trusted system instructions.
+
+Limit the amount of retrieved memory added to the prompt.
+
+Use a configurable search timeout, initially around 2 to 3 seconds.
+
+If memory search fails, times out or returns no results, Muse should continue working normally.
+
+6. Implement automatic asynchronous memory storage
+
+After a successful conversation turn:
+
+* Capture the exact user message and its corresponding completed assistant response.
+* Submit appropriate conversation content to Mem0 for memory extraction and storage.
+* Reuse the existing background task mechanism if suitable.
+* Ensure memory extraction does not delay the response to the user.
+* Keep the existing conversation indexing behavior intact.
+* Do not save interrupted, failed or incomplete responses as completed conversation turns.
+* Do not save system prompts, credentials, retrieved memory context or unrelated tool output.
+
+Pay particular attention to concurrent requests.
+
+Do not simply retrieve the last two messages from shared conversation history inside the background task, because another conversation request may have completed in the meantime.
+
+Capture the correct conversation turn and authenticated memory identifier when scheduling the task.
+
+Prevent duplicate scheduling wherever possible.
+
+Review whether the platform already provides a reliable background job mechanism. If not, reuse the existing background task pattern for the local implementation and clearly document its reliability limitations.
+
+Do not assume Mem0 fact deduplication guarantees that retrying a write is safe.
+
+7. Configuration management
+
+Reuse the existing configuration where appropriate:
+
+* MEM0_URL
+* MEM0_ENABLED
+* MEM0_API_KEY
+* MEM0_TIMEOUT
+
+Determine whether additional Muse-specific configuration is required, such as:
+
+* MUSE_MEMORY_ENABLED
+* MUSE_MEMORY_SEARCH_TIMEOUT
+
+The new Muse memory functionality should be disabled by default and explicitly enabled during local testing.
+
+Do not unintentionally enable or disable existing project memory functionality.
+
+Keep non-sensitive application defaults in config.py and secrets in the approved configuration mechanism.
+
+Do not hardcode credentials.
+
+For local integration, require the memory service API key and keep the service accessible only within the intended local test environment.
+
+8. End-to-end testing
+
+Start the actual memory service locally on port 8000 alongside the portal.
+
+Use synthetic data and test the following:
+
+* Muse works normally with personal memory disabled.
+* User A shares a preference without explicitly asking the system to remember it.
+* The conversation response completes without waiting for memory extraction.
+* The extracted memory appears in PostgreSQL.
+* User A starts another conversation and the relevant preference is retrieved.
+* User B cannot retrieve User A’s memories.
+* Guest users do not search or save personal memories.
+* Personal memory does not interfere with existing project memory.
+* Concurrent requests save the correct conversation turns.
+* Memory service failures do not break SuperChat.
+* Slow memory writes do not delay the streamed response.
+* Existing portal functionality remains unchanged.
+
+Verify through the actual Mem0 response or captured LLM context that the remembered information came from our memory service, rather than from Muse’s existing conversation history.
+
+Run the existing applicable tests and add focused tests for the new functionality.
+
+9. Constraints
+
+* Keep the changes minimal and consistent with the existing codebase.
+* Do not redesign the portal.
+* Do not introduce a new memory client if the existing one can be reused.
+* Do not change existing authentication behavior unnecessarily.
+* Do not expose the memory service directly to the frontend.
+* Do not migrate the portal’s existing conversation history to PostgreSQL.
+* Do not implement orchestrator or microVM integration.
+* Do not implement project-level or graph memory.
+* Do not deploy anything.
+* Do not merge or push changes without approval.
+
+10. Expected deliverables
+
+Provide:
+
+* Confirmed repository and feature branch.
+* Local startup instructions.
+* Required environment variables without secret values.
+* Files modified and their purpose.
+* Updated SuperChat request flow.
+* User identity and memory separation approach.
+* Automatic memory retrieval implementation.
+* Background memory-writing implementation.
+* Unit and integration test results.
+* Instructions for manually testing the complete flow.
+* Remaining authentication, reliability and deployment limitations.
+
+First establish that the existing portal runs locally. Then proceed with the memory integration.
+
+Stop after validating the complete local SuperChat memory flow.
+
+
+
 Task 4A — Understand SuperChat and plan Memory Service integration
 
 We have completed the PostgreSQL-backed Mem0 memory service and now want to integrate it with SuperChat within the AI-DLC portal.
