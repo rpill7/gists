@@ -1,71 +1,66 @@
-The SuperChat memory integration is now working locally, and the browser and integration tests have passed.
+I have reviewed the findings. Let's finalize the changes and prepare both repositories for PR review.
 
-Before preparing the deployment, I want to investigate two remaining issues.
+Repositories:
+- ~/Developer/lra0-mem0-service
+- ~/Developer/lra0-portal
 
-**1. Slow memory writes**
+### 1. Portal changes
 
-Some memory writes are taking 2–6 minutes, whereas previous tests took 3–25 seconds.
+- Apply the proposed relative cutoff patch with a configurable default ratio of 0.5.
+- Keep the configuration default in config.py.
+- Implement this within the SuperChat-specific memory integration, preferably muse_memory.py, rather than changing the behavior of the common Mem0Client.
+- Ensure existing project memory functionality remains unaffected.
+- Verify that the cutoff works correctly with the actual Mem0 search scores.
+- Test specific questions, broad questions, multi-topic questions, empty results and conflicting memories.
+- Retain the existing timing logs.
+- Document that relative filtering improves retrieval relevance but does not actually replace outdated memories.
 
-Add appropriate timing measurements to identify where the time is being spent:
+Do not introduce additional LLM calls or modify the underlying Mem0 search and storage functionality.
 
-- Waiting in the background queue.
-- Memory extraction through Lumina Gateway.
-- Embedding generation.
-- Existing memory retrieval.
-- Mem0's internal memory processing.
-- PostgreSQL operations.
-- History and recent-message storage.
-- Gateway retries or timeouts.
+### 2. Memory service changes
 
-Identify the actual bottleneck rather than simply increasing the timeout. Do not log sensitive information or memory content.
+- Review the gateway timeout and retry configuration in relation to the portal's memory write timeout.
+- Determine whether reducing the gateway timeout to 20–30 seconds is appropriate without negatively affecting existing consumers.
+- Do not blindly increase or decrease timeouts. Make changes only if justified by the findings.
+- Review whether the temporary timing measurements can be incorporated into existing service logging in a clean, lightweight manner.
+- Capture extraction time, embedding time, database operation time, connection wait, retries and total operation time where practical.
+- Reuse existing logging and configuration functionality.
+- Never log credentials, tokens, user messages or memory content.
 
-**2. Outdated and duplicate memories**
+Keep these changes limited to configuration, logging and straightforward reliability improvements.
 
-Investigate why Mem0 retains outdated facts when a user explicitly corrects or updates previously saved information.
+### 3. Preserve the existing foundation
 
-Review the existing Mem0 configuration, extraction behavior and supported update mechanisms.
+Do not change:
 
-Test changes to preferences, corrections to facts and repeated information.
+- PostgreSQL client or connection pool architecture.
+- Database tables or schemas.
+- Embedding model or dimensions.
+- B-tree indexing or exact vector search.
+- PostgreSQL history manager.
+- Existing REST API or MCP contracts.
+- Memory identifier and authentication behavior.
+- Existing project memory functionality.
+- Automatic memory retrieval and background storage architecture.
 
-Determine whether this can be improved using existing Mem0 functionality without introducing unnecessary custom logic or additional LLM calls.
+Do not modify the Mem0 library itself or introduce unnecessary abstractions.
 
-Keep the investigation focused. Do not redesign the existing architecture, change the database structure or deploy anything.
+### 4. Final validation and PR preparation
 
-Provide the findings, measurements, root causes and recommended improvements.
+- Run all applicable unit and integration tests in both repositories.
+- Verify that automatic memory storage and retrieval continue working.
+- Verify that slow or failed memory operations do not break SuperChat.
+- Review the complete Git diff and status of both repositories.
+- Identify committed, uncommitted and untracked changes.
+- Ensure no secrets, temporary files or synthetic test data are included.
+- Prepare separate PR summaries for the memory service and portal.
+- Identify outstanding security requirements and deployment dependencies.
 
-----
+Do not perform another broad refactoring exercise.
 
-## S Discussion — December 10, 2026
+Do not push, merge or deploy anything yet.
 
-**Layer 1 — SuperChat Memory**
-- Complete the existing memory integration and deployment first.
-- Avoid spending excessive time refining functionality that is already working.
-- Validate the implementation in the shared environment.
-
-**Layer 3 — Codebase Understanding**
-- Existing internal Understand functionality is already substantially built and demonstrated.
-- Do not rebuild the codebase understanding capability.
-- Coordinate with Ryan and reuse existing functionality where required.
-
-**Layer 4 — Agent Execution & Working Session Memory**
-- Multiple agents may work on the same project and contribute to or correct each other's work.
-- Agents need shared working session context.
-- Introduce the concept of checkpoints to understand what was accomplished between different stages of execution.
-- Track which agent worked on which area of the codebase.
-- Allow subsequent agents to understand and continue previous work.
-- Maintain project-level execution context across multiple sessions and microVMs.
-- Investigate existing harness session management and orchestration capabilities before building anything new.
-- Determine the appropriate storage and retrieval solution.
-- Keep working session memory, checkpoint memory and audit history logically separate.
-
-**Outstanding decisions**
-- Checkpoint structure and frequency.
-- Session persistence and recovery mechanism.
-- How agents share execution context.
-- Integration with Git and existing orchestration services.
-- Final storage technology for Layer 4.
-- No new prioritization decision regarding Layer 2 was made during this discussion.
-- ----
+Stop after providing the final test results and confirming whether both branches are ready for PR review.
 
 ## Immediate Book of Work
 
