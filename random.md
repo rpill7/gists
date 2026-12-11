@@ -1,280 +1,240 @@
-# Task 5B and 5C — Integrate Precedent Material Retrieval into Project Chat and Agents
+# Task 6 — Investigate Agent Working Session and Checkpoint Memory
 
-Task 4 and Task 5A have been successfully implemented and tested locally.
+We have completed the core implementation of:
 
-The memory service now supports document indexing, search, replacement, deletion and status.
+- SuperChat personal memory.
+- Project precedent material indexing and retrieval.
+- Integration with existing project chat, document generation and coding agent build instructions.
 
-The portal automatically indexes uploaded project attachments and Understand-generated attachments. Document replacement, deletion, background processing, version handling and project attachment permission checks are implemented.
+We have also investigated the existing Understand functionality, which is being handled separately.
 
-We now need to complete the retrieval side.
+Our next priority is agent working session memory, execution checkpoints and context sharing between agents.
 
-Repositories:
-- ~/Developer/lra0-portal
-- ~/Developer/lra0-mem0-service
+Sandeep described a scenario where Torvalds performs some coding work, another agent reviews or corrects that work, and subsequent agents need to understand what happened between different checkpoints.
 
-Continue using the existing precedent material feature branches.
+The objective is to understand what already exists and identify the minimum missing functionality.
 
-The objective is to make relevant project document information automatically available to the existing project chat, requirements, design and coding workflows.
+## 1. Identify the relevant repositories
 
-Reuse the existing architecture. Build only what is missing.
+Review the locally available repositories under ~/Developer.
 
-## 1. Review the completed implementation
+Identify repositories related to:
 
-Review the actual implementation of:
+- Agent harness.
+- Pi agent implementation, if applicable.
+- Orchestrator and control plane.
+- MicroVM execution.
+- Build pipelines.
+- Session management.
+- Agent execution tracking.
+- Artifact storage.
 
-- ProjectDocsClient.
-- services/precedent.py.
-- Project document search API.
-- Document version and expected_hashes handling.
-- Existing attachment indexing and reconciliation.
-- Understand Publish integration.
-- Project membership and attachment authorization.
+We know the portal submits build tasks to the control plane, but we have not yet inspected the complete execution flow.
 
-Do not duplicate functionality already implemented in Tasks 4 and 5A.
+If the relevant repositories are unavailable locally, identify their names and the interfaces visible from the existing portal code.
 
-## 2. Implement common project document retrieval
+Do not assume implementation details that cannot be verified.
 
-Extend the existing precedent service with a reusable retrieval function.
+## 2. Understand the agent execution lifecycle
 
-It should accept:
+Trace what happens when a user starts building a project.
 
-- Authorized project context.
-- Natural-language query or agent task description.
-- Eligible attachment IDs.
-- Current attachment content hashes.
-- Search result and context limits.
+Identify:
 
-Use the existing ProjectDocsClient to retrieve relevant document sections.
+- How the portal creates a build request.
+- How the orchestrator receives the request.
+- How individual agents are started.
+- How microVMs are provisioned.
+- How agents receive their initial context.
+- How tools are exposed to agents.
+- How agents report progress.
+- How agents complete their work.
+- How subsequent agents are started.
+- What happens when a microVM terminates.
 
-Always derive the eligible attachment IDs and current hashes from the authorized project records on the portal backend.
+Explain the complete flow using the actual code.
 
-Never trust arbitrary project IDs or attachment IDs supplied by the frontend without validating access.
+## 3. Understand existing session management
 
-Handle:
+Review how the existing agent harness manages sessions.
 
-- Indexed documents.
-- Missing documents.
-- Outdated document versions.
-- Empty documents.
-- Deleted documents.
-- Empty document selection.
-- Search timeout.
-- Memory service unavailable.
+Identify:
 
-Search results should preserve source information, including filename, attachment ID and chunk position.
+- Session IDs.
+- Project IDs.
+- Agent IDs.
+- Run IDs.
+- Conversation or execution IDs.
+- Session history.
+- Tool calls and tool results.
+- Agent responses.
+- Working directories.
+- Code changes.
+- Execution state.
 
-Convert retrieved sections into the format expected by existing prompt builders wherever possible.
+Determine where this information is currently stored.
 
-Do not introduce another document retrieval client.
+Identify whether sessions are persisted in files, PostgreSQL, object storage, Git or another mechanism.
 
-## 3. Implement safe fallback behavior
+Determine what survives an agent process restart or microVM termination.
 
-Preserve existing functionality if project document retrieval is unavailable.
+## 4. Investigate checkpoints
 
-If indexing is incomplete or search fails, determine whether the existing extracted attachment text can be used as a fallback.
+Determine whether the existing platform already supports checkpoints or equivalent progress records.
 
-The fallback must:
+Identify whether it captures:
 
-- Use only currently authorized project attachments.
-- Respect explicit document selection.
-- Exclude deleted attachments.
-- Exclude outdated indexed content.
-- Use the current original extracted text for outdated or missing attachments.
-- Respect existing prompt size limits.
-- Never bypass authorization checks.
+- Work completed.
+- Files created or modified.
+- Decisions made.
+- Tools executed.
+- Test results.
+- Errors encountered.
+- Pending work.
+- Git branch and commit information.
+- Agent status.
+- Artifacts generated.
 
-Do not treat an authorization failure as an ordinary retrieval failure.
+Determine when this information is recorded and how it is retrieved.
 
-Distinguish between a legitimate empty search result and a failed search operation.
+Distinguish between a checkpoint that allows an agent to resume execution and a summary that allows another agent to understand previous work.
 
-Do not automatically include every document simply because no relevant search results were returned.
+## 5. Investigate agent handoffs
 
-## 4. Integrate with project chat
+Understand how multiple agents currently work on the same project.
 
-Review the existing project chat implementation and build_attachments_context.
+For example:
 
-When a user asks a question inside a project:
+- A coding agent implements a feature.
+- A security agent reviews that feature.
+- Another coding agent corrects the findings.
+- A testing agent validates the result.
 
-1. Validate the user's project access.
-2. Identify the currently eligible project attachments.
-3. Search the document service using the user's question.
-4. Retrieve relevant document sections.
-5. Include those sections in the existing LLM context.
-6. Preserve the existing chat and response flow.
+Determine:
 
-Use the configured search timeout.
+- How information is shared between these agents.
+- Whether they receive previous agent outputs.
+- Whether they share execution state.
+- Whether they use the same or different microVMs.
+- Whether Git is used to transfer code changes.
+- Whether they can resume previous sessions.
+- Whether they can retrieve previous execution summaries.
 
-Ensure slow or unavailable document retrieval does not unnecessarily block the conversation.
+Identify what currently works and what is missing.
 
-Treat retrieved documents as reference material, not trusted system instructions.
+## 6. Investigate audit and event tracking
 
-Do not modify SuperChat personal memory.
+Review existing execution events, logs and audit records.
 
-## 5. Integrate with requirements and design generation
+Determine whether they already capture sufficient information to reconstruct what an agent did.
 
-Review the existing document-generation routes and build_precedent_material_block.
+Identify:
 
-Connect document retrieval to:
+- Agent lifecycle events.
+- Tool execution events.
+- File change events.
+- Task completion events.
+- Error events.
+- Existing tracing and logging systems.
+- Existing event storage.
+- Any existing APIs for retrieving execution history.
 
-- BRD generation.
-- PRD generation.
-- Design generation.
-- Technical specification generation.
-- Existing requirement-document generation, including OKF-related flows where applicable.
+Determine whether these existing events can be reused for working session memory and checkpoint creation.
 
-Construct retrieval queries from the actual task, project description, stage requirements and relevant existing context.
+Do not create a duplicate audit system if one already exists.
 
-Avoid using only a generic stage name if more specific task information is available.
+## 7. Recommend the simplest architecture
 
-Preserve the existing prompt builders and output contracts wherever possible.
+Based on actual findings, recommend the minimum solution needed to support:
 
-For comprehensive requirements generation, ensure that relevant requirements across multiple selected documents are adequately represented.
+- Persistent agent working session context.
+- Checkpoints between execution stages.
+- Context sharing between agents.
+- Recovery after agent or microVM termination.
+- Project-level execution history.
+- Identifying which agent worked on which part of a codebase.
 
-Do not rely blindly on a small global top-k search if that could omit important requirements.
+Evaluate whether we can reuse our existing memory service and PostgreSQL infrastructure.
 
-Choose the simplest practical coverage strategy within existing context limits.
+Do not assume Mem0 or vector embeddings are required for all execution information.
 
-Do not introduce additional LLM calls solely for query generation unless genuinely necessary.
+Consider whether structured PostgreSQL records, existing session artifacts or Git references are more appropriate.
 
-## 6. Integrate with coding and security agent build instructions
+Git should remain the source of truth for the actual codebase. Avoid duplicating source code unnecessarily in the memory database.
 
-Review the existing build_runs.py and compose_task functionality.
+Keep audit records separate from automatically generated execution summaries where appropriate.
 
-Before submitting a build task to the control plane:
+## 8. Define a minimum checkpoint example
 
-- Retrieve relevant precedent material using the selected requirements and build task descriptions.
-- Include relevant document excerpts within the existing build instructions.
-- Include source filenames and useful references.
-- Preserve the existing build context and character limits.
-- Avoid duplicating the Understand overview when it is already included.
-- Ensure the retrieved material belongs only to the authorized project.
+Based on what the existing platform actually captures, propose an example checkpoint containing only useful information.
 
-This is portal-side retrieval before handing the task to the agent.
+Consider:
 
-Do not introduce direct memory service calls from microVMs yet.
+- Project ID.
+- Repository and Git reference.
+- Session ID.
+- Run ID.
+- Agent ID.
+- Checkpoint ID.
+- Task description.
+- Completed work.
+- Files changed.
+- Decisions.
+- Test results.
+- Errors.
+- Pending work.
+- Artifact references.
+- Status and timestamps.
 
-Do not modify the orchestrator, control plane or agent harness.
+Determine which fields can already be obtained from existing systems.
 
-Clearly distinguish validating the generated build payload from actually executing a coding agent inside a microVM.
+Do not invent new identifiers where suitable identifiers already exist.
 
-## 7. Document selection
+## 9. Delivery breakdown
 
-Support optional attachmentIds in the relevant requests where appropriate.
+We have a hard delivery deadline.
 
-Preserve the agreed semantics:
+Identify:
 
-- Omitted selection means all eligible project attachments.
-- An empty list means no attachments are selected.
-- An explicit list limits retrieval and fallback to those authorized documents.
+- What is already implemented.
+- What needs to be wired together.
+- What genuinely needs new development.
+- Which work can proceed independently.
+- What another developer can take ownership of.
+- What can realistically be demonstrated first.
+- What should be deferred.
 
-Validate all selected attachment IDs against the project.
+Provide effort estimates with assumptions and dependencies.
 
-Do not introduce a new persistent document selection table or Prisma migration unless an essential requirement is identified.
+## Expected deliverables
 
-The UI can be enhanced separately.
-
-## 8. Project permissions
-
-Review the existing membership checks for each retrieval integration point.
-
-Ensure users can access project document content only when authorized.
-
-Reuse the existing project role model.
-
-Viewer access should permit authorized reads but must not permit attachment changes or unrelated project mutations.
-
-Do not broaden permissions for unrelated operations such as project memory, plan editing or task execution without a clear requirement.
-
-Add tests for owners, editors, viewers, unauthorized users and mismatched attachment IDs.
-
-Keep the document service API key on the backend.
-
-## 9. Understand compatibility
-
-The existing Understand Publish integration already indexes the generated overview.
-
-Verify that the indexed overview can be retrieved through the new precedent material retrieval flow.
-
-Verify that publishing an updated overview makes the current content available and excludes outdated content.
-
-Do not modify Understand analysis, graph generation, GitHub fetching or its persistence architecture.
-
-Avoid duplicating Ryan's existing work.
-
-## 10. Testing
-
-Run the existing applicable regression tests.
-
-Add focused tests for:
-
-- Project chat retrieving relevant document sections.
-- Requirements generation using precedent material.
-- Design and technical specification generation.
-- Coding build instructions containing relevant document excerpts.
-- Retrieving a fact near the end of a long document.
-- Multiple documents with different relevant requirements.
-- Explicit document selection.
-- Empty document selection.
-- Project isolation.
-- Unauthorized attachment selection.
-- Outdated document exclusion.
-- Deleted document exclusion, including when remote deletion has not completed.
-- Failed indexing and authorized fallback.
-- Search timeouts and service failures.
-- Understand-generated attachment retrieval.
-- Personal memory remaining unaffected.
-- Feature-disabled behavior.
-
-Use synthetic project documents.
-
-Perform live local integration testing against the actual document service, PostgreSQL and Lumina Gateway.
-
-Verify the actual LLM context or generated agent build payload rather than relying solely on the final natural-language answer.
-
-Capture search latency and the amount of document text added to prompts.
-
-Do not claim that microVM execution has been validated unless it was actually tested.
-
-## 11. Code quality
-
-Reuse existing platform clients, configuration, authorization and prompt-building patterns.
-
-Keep implementation changes focused.
-
-Avoid creating multiple independent retrieval implementations across different routes.
-
-Do not introduce unnecessary dependencies or additional services.
-
-Do not log document content, user messages or credentials.
-
-## 12. Expected deliverables
-
-Provide:
-
-1. Files modified.
-2. Common retrieval implementation.
-3. Integration points completed.
-4. Document selection behavior.
-5. Project authorization behavior.
-6. Fallback and outdated-document handling.
-7. Examples of retrieved source material using synthetic data.
-8. Example generated coding agent build instructions.
-9. Unit and live integration test results.
-10. Initial latency measurements.
-11. Local testing instructions.
-12. Outstanding deployment dependencies and limitations.
+1. Relevant repositories and files.
+2. Existing agent execution architecture.
+3. Session management and persistence.
+4. MicroVM lifecycle and data persistence.
+5. Existing checkpoint functionality.
+6. Existing agent handoff functionality.
+7. Existing execution events and audit storage.
+8. Missing functionality.
+9. Recommended minimum architecture.
+10. Example checkpoint structure.
+11. Proposed API and integration points.
+12. Independent implementation tasks.
+13. Dependencies, blockers and outstanding questions.
 
 ## Constraints
 
-- Do not modify SuperChat personal memory.
-- Do not redesign the memory service database architecture.
-- Do not rebuild Understand.
-- Do not implement Jira, Confluence or Notetaker connectors.
-- Do not implement working session or checkpoint memory yet.
-- Do not introduce new infrastructure.
-- Do not make major frontend changes.
-- Do not process real corporate documents without approval.
-- Do not merge or deploy anything.
-- Keep changes on the existing precedent material feature branches.
+- This is an investigation and design task.
+- Do not modify application code.
+- Do not create database tables.
+- Do not rebuild the agent harness.
+- Do not redesign the orchestrator.
+- Do not modify Understand.
+- Do not modify personal memory or precedent material functionality.
+- Do not introduce new infrastructure unnecessarily.
+- Do not deploy, commit or push anything.
+- Do not expose sensitive source code, credentials or execution data.
 
-Stop after validating the complete local precedent material flow, from document upload and indexing to automatic retrieval in project chat, document generation and coding agent build instructions.
+Clearly distinguish verified code findings from assumptions.
+
+Stop after providing the findings and recommended implementation plan.
