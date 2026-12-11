@@ -1,3 +1,78 @@
+
+Validate Shared Project Context and Memory Isolation
+
+Following the latest architecture discussion with Sandeep, we need to confirm that our memory implementation follows these principles:
+
+* Personal memory is private to each authenticated user.
+* Project context is shared across authorized members of the same project.
+* Codebase context is shared across authorized project members.
+* Agent execution memory will eventually be scoped to the project and execution session.
+
+Review the existing implementation in lra0-portal and lra0-mem0-service, including the merged personal memory and precedent material PRs.
+
+1. Verify storage separation
+
+Confirm that personal memory is associated with the authenticated user and precedent material is associated with project_id and attachment_id rather than the uploading user’s identity.
+
+Verify that project document retrieval is not unintentionally filtered by the uploading user.
+
+2. Verify shared project access
+
+Create an isolated synthetic test project with:
+
+* User A as owner.
+* User B as editor.
+* User C as viewer.
+* User D as a non-member.
+
+Have User A upload and index a synthetic project document.
+
+Verify that authorized project members can retrieve the same document information while User D cannot.
+
+Test project chat, document retrieval, requirements generation and published Understand artifacts separately.
+
+3. Review existing permission gaps
+
+Previous investigations indicated that project chat is owner-only, while other project operations use membership checks.
+
+Confirm the current behavior from the latest code.
+
+Identify the minimum changes required to allow authorized project members to consume shared project knowledge.
+
+Keep read permissions separate from permissions to upload, delete, publish, generate artifacts or initiate builds.
+
+Do not broadly increase user permissions.
+
+4. Verify personal memory remains private
+
+Ensure that users sharing the same project cannot retrieve each other’s personal memories.
+
+Verify that personal memories and shared project documents remain separate.
+
+5. Report findings
+
+Provide:
+
+* Current storage and identifier structure.
+* Existing project access behavior.
+* Results for owners, editors, viewers and non-members.
+* Any functionality that prevents shared project knowledge from being consumed.
+* Minimum recommended permission changes.
+* Relevant files and tests.
+* Implications for the DLC0 migration.
+
+This is primarily a validation task.
+
+Do not redesign the memory service, change database schemas, modify Understand internals or implement a context manager yet.
+
+Do not modify the active DLC0 personal memory branch.
+
+Report the findings before making permission changes.
+
+
+---
+
+
 Task — Port Memory Integration from LRA0 Portal to DLC0 Portal
 
 We have successfully implemented personal memory, precedent material indexing and retrieval, and integration with the existing Understand functionality in our internal LRA0 portal.
