@@ -1,216 +1,278 @@
-# Task 3 — Finalize Precedent Material Architecture and API Contract
+# Task 4 — Implement Precedent Material Indexing and Retrieval
 
-We have completed both investigations:
+The precedent material investigation, Understand investigation, architecture and API contract have been completed.
 
-- Existing project architecture and precedent material.
-- Existing Understand functionality.
+I approve the proposed direction. Proceed with implementing Task A from your work breakdown.
 
-Review the findings from both investigations before proceeding.
+Repository:
+~/Developer/lra0-mem0-service
 
-We have decided to build document indexing and retrieval as a separate capability within the existing lra0-mem0-service repository.
+Create a separate feature branch from the appropriate current base that contains our PostgreSQL migration. Preserve the existing personal memory PR and do not mix unrelated changes into it.
 
-The objective is to reuse our existing infrastructure and deliver the minimum working precedent material functionality without redesigning existing components.
+## 1. Approved design decisions
 
-Repositories:
+- Extend the existing memory service with project document indexing and retrieval.
+- Reuse the existing context_engine PostgreSQL database.
+- Use the mem0 schema as the initial configuration, subject to approved use of the database for project documents.
+- Keep the schema configurable if appropriate.
+- Create a separate project_doc_chunks table.
+- Do not modify memory_store, mem0_history or mem0_messages.
+- Reuse the existing PostgreSQL client and connection pool.
+- Reuse the existing Lumina embedding client and 1536-dimensional embeddings.
+- Use a separate PROJECT_DOCS_API_KEY.
+- Use a PROJECT_DOCS_ENABLED feature flag, disabled by default.
+- Reject document API requests if the required API key is missing or invalid.
+- Do not deploy another independent service.
 
-- ~/Developer/lra0-mem0-service
-- ~/Developer/lra0-portal
+Use synthetic documents only for testing. If approval for creating the new table in the corporate database is unavailable, use an approved isolated test database and report the dependency.
 
-## 1. Finalize the architecture
+## 2. Implement document storage
 
-Review the existing memory service implementation.
+Implement the proposed project_doc_chunks table based on the design from Task 3.
 
-Determine how best to introduce project document indexing and retrieval while keeping it completely separate from Mem0 personal memory operations.
+Review the actual code before finalizing column definitions, constraints and indexes.
 
-Reuse wherever appropriate:
-
-- Existing PostgreSQL client.
-- Existing connection pool.
-- Existing Lumina embedding client.
-- Existing configuration management.
-- Existing logging and timing measurements.
-- Existing REST API patterns.
-
-Do not introduce another database, embedding service or unnecessary client.
-
-Do not send project document sections through Mem0's LLM-based fact extraction process. Preserve the original extracted text.
-
-Keep the existing personal memory service, REST APIs and MCP tools unchanged.
-
-## 2. Design the minimum database structure
-
-Propose a dedicated project document chunk table, or the minimum number of tables actually required.
-
-Consider the following information:
+The table should support:
 
 - Project ID.
 - Attachment ID.
-- Document filename and source.
-- Chunk ID and position.
-- Original extracted text.
-- Vector embedding.
-- Content hash or document version.
-- Creation and indexing timestamps.
-- Additional metadata where necessary.
-
-Use the existing 1536-dimensional Lumina embedding configuration initially.
-
-Determine appropriate primary keys, unique constraints and indexes.
-
-Ensure the design supports:
-
-- Multiple documents per project.
-- Multiple projects.
-- Retrieving only authorized project documents.
-- Re-indexing a changed document without retaining stale chunks.
-- Preventing duplicate records when the same document is submitted again.
-- Deleting all chunks associated with an attachment.
-- Deleting all indexed material associated with a project.
-
-Do not create separate physical tables for every project.
-
-Do not modify the existing three personal memory tables.
-
-Evaluate whether the existing mem0 schema is appropriate for document storage or whether a separate approved schema is preferable.
-
-## 3. Define the document indexing API
-
-Design a REST API contract supporting the following operations:
-
-- Index or replace a project attachment.
-- Search project documents using a natural-language query.
-- Delete indexed content associated with an attachment.
-- Delete indexed content associated with a project.
-- Retrieve indexing status if required.
-
-The indexing API should accept extracted text from the portal, rather than rebuilding the existing PDF and Word extraction functionality.
-
-Define request and response models, example payloads, error responses and required authentication.
-
-Determine the simplest way to make indexing safe to retry.
-
-Ensure replacing an attachment does not leave incomplete or outdated searchable content if embedding generation or database writes fail.
-
-## 4. Define the retrieval behavior
-
-Search must always be scoped to an authorized project.
-
-Support filtering by selected attachment IDs where applicable.
-
-Return relevant document sections with sufficient source information, including:
-
-- Attachment ID.
+- Chunk index.
 - Document filename.
-- Chunk position.
-- Original text.
-- Relevance score.
-- Relevant source metadata.
+- Source.
+- Original extracted text.
+- Character start and end positions.
+- Content hash or version.
+- Embedding model.
+- Vector embedding.
+- Metadata.
+- Indexed timestamp.
 
-Keep chunk size, overlap, search limit and context limits configurable.
+Use the proposed composite primary key of project_id, attachment_id and chunk_idx if appropriate.
 
-Evaluate the existing 800-character chunking and 150-character overlap approach from the AidenX implementation.
+Keep storage initialization safe across repeated and concurrent application starts.
 
-Do not assume these values are optimal. Choose a practical starting point that preserves useful paragraphs and requirements without unnecessary complexity.
+Reuse the existing PostgreSQL setup patterns.
 
-Use exact vector search initially if appropriate. Add a project ID index and any other indexes justified by the actual query patterns.
+Do not create redundant indexes or tables.
 
-Do not blindly reuse SuperChat's relative relevance cutoff for document retrieval.
+If additional storage is necessary for reliable versioning or deletion handling, explain why rather than forcing the entire design into one table.
 
-## 5. Identify portal integration points
+## 3. Implement document chunking
 
-Review the actual code and provide the minimum changes required for:
+Implement a simple paragraph-aware document chunker.
 
-- Automatic indexing when a project attachment is uploaded.
-- Re-indexing when an existing attachment is replaced.
-- Removing indexed content when an attachment is deleted.
-- Backfilling existing project attachments if necessary.
-- Searching relevant project material during BRD, PRD, design and technical specification generation.
-- Searching relevant project material during project chat.
-- Including relevant material in the existing coding agent build instructions.
+Use the following proposed starting configuration:
 
-Reuse the existing functions such as build_precedent_material_block, build_attachments_context and compose_task where appropriate.
+- Target chunk size: approximately 1000 characters.
+- Maximum chunk size: 1400 characters.
+- Overlap: approximately 150 characters.
 
-Preserve existing character and context limits.
+Preserve paragraph and sentence boundaries where practical.
 
-If retrieval fails, determine whether a safe fallback to authorized existing attachment content is appropriate.
+Preserve original text and source positions.
 
-The fallback must respect project permissions and document selection.
+Capture Markdown headings where useful.
 
-## 6. Understand integration
+Keep these settings configurable through the existing configuration module.
 
-Understand already publishes its generated overview into ProjectAttachment.
+Handle empty documents, short documents, long paragraphs and unusual whitespace correctly.
 
-Determine how the common attachment indexing flow can also handle documents created or replaced through Understand's Publish operation.
+Do not use an LLM to rewrite, summarize or extract facts from the document.
 
-Verify whether Publish actually uses the same attachment creation path or writes directly to the database.
+## 4. Implement embedding generation
 
-Do not assume an upload hook will automatically cover Publish.
+Reuse the existing Lumina embedding implementation.
 
-If a small integration hook is required, identify it separately.
+Use the existing batch embedding capability where supported.
 
-Do not modify Understand's graph generation, analysis, embeddings, persistence or GitHub integration.
+Start with a configurable batch size of 32.
 
-Ryan is working on Understand separately, so avoid duplicating or interfering with his work.
+Ensure:
 
-## 7. Security and project permissions
+- All document embeddings use the same model and dimensions.
+- Query embeddings use the same configuration as document embeddings.
+- Embedding failures are handled correctly.
+- Database transactions are not held open unnecessarily while waiting for gateway calls.
+- Embedding concurrency and connection usage remain controlled.
+- Existing personal memory operations are not unnecessarily blocked by document indexing.
 
-Review the existing project membership and authorization checks.
+Do not introduce another embedding client unless the existing implementation genuinely cannot be reused.
 
-Define how the portal will verify project access before calling the document retrieval service.
+## 5. Implement the agreed REST APIs
 
-Ensure users cannot retrieve or modify documents belonging to unauthorized projects by supplying a different project ID or attachment ID.
+Implement the API contract proposed in Task 3:
 
-A project ID or shared API key alone is not sufficient to establish user authorization.
+- PUT /project-docs/{project_id}/attachments/{attachment_id}
+- POST /project-docs/{project_id}/search
+- DELETE /project-docs/{project_id}/attachments/{attachment_id}
+- DELETE /project-docs/{project_id}
+- GET /project-docs/{project_id}/status
 
-For the initial implementation, restrict the document API to trusted backend callers using approved service authentication and network access controls.
+Reuse existing FastAPI patterns, request validation, error handling and logging.
 
-Identify the minimum permission corrections required in the portal.
+The indexing endpoint should receive extracted text. It should not duplicate the portal's document parsing functionality.
 
-Do not expose the document APIs directly to the frontend or microVMs until an appropriate authorization mechanism exists.
+Ensure the feature is independently configurable and that document initialization failures do not prevent personal memory from working.
 
-Use approved synthetic documents for testing until project document storage and data classification requirements are confirmed.
+## 6. Implement safe indexing and replacement
 
-## 8. Break implementation into independent tasks
+Ensure the following behavior:
 
-We have a hard deadline tomorrow.
+- A new attachment is chunked, embedded and indexed.
+- Resubmitting identical content does not generate duplicate chunks or unnecessary embeddings.
+- Changes to the embedding model, dimensions or chunking settings trigger re-indexing.
+- Changes to relevant metadata are handled correctly.
+- Updated documents replace previous indexed content atomically.
+- Failed replacement does not leave partially indexed documents.
+- Deleting an attachment removes only its associated chunks.
+- Deleting a project removes only its associated indexed documents.
+- Repeated delete requests are safe.
 
-Provide a clear implementation breakdown covering:
+Review concurrency carefully.
 
-A. Memory service: database storage, chunking, embeddings and document APIs.
+A lock during the final database transaction alone may not prevent an older embedding operation from finishing after a newer replacement or deletion.
 
-B. Portal: document indexing on upload, replacement and deletion.
+Define and test how version ordering, concurrent indexing and deletion are handled. An older request must not overwrite a newer document version or recreate deleted content.
 
-C. Portal: document retrieval in requirements, design, project chat and build instructions.
+If this requires a small adjustment to the API contract, document it explicitly.
 
-D. Project authorization and document selection.
+A previous successfully indexed version may remain physically stored after a failed replacement, but the retrieval contract must allow the portal to identify and exclude outdated versions.
 
-E. Understand Publish integration.
+## 7. Implement project document search
 
-F. End-to-end testing.
+Use project-scoped exact vector search initially.
 
-Identify dependencies, files that need changes and work that can proceed in parallel.
+Support:
 
-Separate the minimum working functionality from improvements that can be delivered later.
+- Natural-language query.
+- Configurable top_k.
+- Optional attachment_ids filtering.
+- Optional minimum relevance score.
+- Source metadata.
+- Missing or outdated attachment reporting.
 
-Do not include Jira, Confluence, Notetaker connectors or major UI changes in the initial scope unless existing working functionality can be reused with minimal effort.
+Preserve the agreed behavior:
 
-## Expected deliverables
+- Omitted attachment_ids means all eligible documents within the project.
+- An empty attachment_ids list means no documents are selected.
+- Search results include attachment ID, filename, chunk index, text, source positions, version or hash, metadata and relevance score.
+
+Do not automatically reuse SuperChat's relative cutoff.
+
+Use practical limits for query size, document size and returned results.
+
+Start with a maximum extracted document size of 200000 characters.
+
+Reject oversized documents explicitly rather than silently discarding content.
+
+Do not introduce HNSW unless testing demonstrates a compelling need.
+
+## 8. Security
+
+Use a dedicated PROJECT_DOCS_API_KEY and constant-time key comparison.
+
+The document APIs must never become publicly accessible merely because a key has not been configured.
+
+Validate project IDs and attachment IDs.
+
+Every search, status and deletion query must be correctly scoped to its project.
+
+Keep document APIs separate from existing personal memory APIs and MCP tools.
+
+Do not expose indexed documents through the existing remember, recall or clear-all-memory functionality.
+
+The portal will perform user and project authorization before calling this service. The document API itself should be restricted to trusted backend callers.
+
+Document the required network access restrictions before deployment.
+
+Never log document text, query content, credentials or API keys.
+
+## 9. Configuration and code quality
+
+Follow the existing application structure.
+
+Reuse:
+
+- config.py.
+- Existing database connection management.
+- Existing embedding configuration.
+- Existing run_blocking functionality.
+- Existing performance timing and logging.
+- Existing error-handling patterns.
+
+Keep non-sensitive defaults in config.py.
+
+Keep sensitive configuration external and compatible with Vault.
+
+Do not introduce unnecessary classes, abstraction layers or dependencies.
+
+## 10. Testing
+
+Run the existing memory service regression tests and add focused tests for the new functionality.
+
+Validate:
+
+- Chunking and original text preservation.
+- Indexing a document.
+- Retrieving relevant sections.
+- Retrieving information near the end of a long document.
+- Identical document resubmission.
+- Document replacement.
+- Embedding failure during indexing.
+- Database failure during replacement.
+- Concurrent indexing.
+- Concurrent replacement and deletion.
+- Prevention of stale content being recreated.
+- Attachment filtering.
+- Empty attachment selection.
+- Project separation.
+- Attachment deletion.
+- Project deletion.
+- Missing or invalid API key.
+- Feature-disabled behavior.
+- Restart persistence.
+- Existing personal memory REST and MCP functionality.
+
+Use at least two synthetic projects with different documents.
+
+Verify that no project document content enters the personal memory tables.
+
+Update the schema inventory test to allow the new approved table when document functionality is enabled, while continuing to detect unexpected tables.
+
+Do not weaken existing test expectations simply to make tests pass.
+
+Measure indexing and retrieval latency on representative synthetic documents.
+
+## 11. Expected deliverables
 
 Provide:
 
-1. Recommended architecture.
-2. Proposed database structure and indexes.
-3. Exact API contracts with example requests and responses.
-4. Authentication and project authorization approach.
-5. Indexing, replacement and deletion behavior.
-6. Portal integration points.
-7. Understand integration approach.
-8. Independent development tasks.
-9. Minimum test cases.
-10. Outstanding blockers and decisions.
+1. Feature branch.
+2. Files added and modified.
+3. Final database table structure and indexes.
+4. Final API contract with example requests and responses.
+5. Indexing and replacement behavior.
+6. Concurrency and deletion handling.
+7. Authentication and configuration requirements.
+8. Unit and integration test results.
+9. Sanitized example search results.
+10. Initial performance measurements.
+11. Exact local testing instructions.
+12. Outstanding limitations and deployment dependencies.
 
-Keep the design practical and focused on what can realistically be delivered.
+## Constraints
 
-Do not implement, modify database schemas, deploy, commit or push anything yet.
+- Do not modify the portal yet.
+- Do not modify SuperChat personal memory.
+- Do not modify Mem0 library internals.
+- Do not modify Understand.
+- Do not implement Jira, Confluence or Notetaker connectors.
+- Do not implement working session or checkpoint memory yet.
+- Do not introduce another database or service.
+- Do not modify actual Vault secrets.
+- Do not deploy anything.
+- Do not push or merge changes.
 
-Stop once the design and API contract are ready for review.
+Keep the implementation focused and practical given our delivery deadline.
+
+Stop after implementing and validating the precedent material APIs locally so that we can proceed with portal integration.
