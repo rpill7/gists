@@ -1,188 +1,233 @@
-# Task 4 — Enterprise Capability Review and Context Manager Integration
+# Task 5 — Combined Lyra Validation and PR Readiness
 
-Understand MCP Task 3B is complete and committed locally as cd13bcf.
+We have completed the initial implementation of personal memory, project context, Understand integration, Understand MCP and the Context Manager.
 
-The Context Manager foundation and hardening are committed on feat/context-manager-foundation, ending at f1a7f8b.
+Our focus now is consolidating and validating what we have built in Lyra before moving the capabilities into DLC0.
 
-Our objective is to extend the Context Manager across the remaining Lyra workflows while identifying existing enterprise capabilities that we can reuse rather than rebuild.
+Do not start another major implementation.
 
-## 1. Access the DLC0 enterprise repositories
+## 1. Review the current repository and branch status
 
-The DLC0 repositories are hosted on GitHub Enterprise (GHE).
+Review the latest state of:
 
-Start by locating the local dlc0-portal repository and reading its CLAUDE.md file. It contains instructions for accessing GHE, including how to pull and push code.
+- lra0-portal
+- lra0-mem0-service
+- lra0-gitops
 
-Follow the documented, authorized GHE access process to locate, fetch and inspect the relevant repositories.
+The relevant local portal branches are:
 
-Specifically, investigate:
+- feat/context-manager-foundation — last commit b89c4a0
+- feat/understand-mcp — last commit cd13bcf
+- test/project-access-role-matrix — last known commit e6bb631
 
-- dlc0-portal
-- dlc0-mcp
-- dlc0-context-engine
-- dlc0-agent-workflows
-- dlc0-orchestrator, where relevant
-- Ryan's latest Understand implementation, previously identified on feat/ep005-understand
+Fetch the latest remote references and verify whether anything has changed since our previous investigation.
 
-Check the latest available branches and commits rather than relying on stale local copies.
+Check for merge conflicts, missing dependencies, duplicate implementations and potential regressions.
 
-This investigation is read-only. Do not push or modify any enterprise repositories. Do not expose credentials in logs or reports.
+Keep the branches independent. Do not merge them into one feature branch.
 
-## 2. Identify capabilities we can reuse
+Remove the following two investigation reports from the proposed Context Manager PR using a small follow-up commit, without rewriting existing commit history:
 
-Review the enterprise implementations for:
+- docs/ENTERPRISE-CAPABILITY-REVIEW.md
+- docs/ENTERPRISE-INTEGRATION-RECOMMENDATIONS.md
 
-- Existing Understand MCP tools.
-- Codebase graph storage and retrieval.
-- Node details, dependency tracing and impact analysis.
-- Multiple repository support.
-- Repository and commit SHA tracking.
-- Project-level and user-level authorization.
-- Signed user assertions and agent identity.
-- Project context and document management.
-- Context allocation, token budgeting and persona-based context selection.
-- MCP tool exposure to agents and microVMs.
+I am maintaining the investigation findings separately. Do not create additional Markdown report files. Give me all findings directly in your response.
 
-Pay particular attention to feature 015 and how context engine tools are made available to agent runs.
+## 2. Validate Layer 1 — Personal memory
 
-Compare these capabilities against what we have already built in Lyra.
+Test that:
 
-Our integration direction does not need to be one-way. If DLC0 already has a better implementation, we should consider bringing that capability into Lyra rather than independently rebuilding it.
+- The authenticated user's identity is derived correctly from the server-side session.
+- Preferences and relevant facts are automatically remembered.
+- Memories are recalled across new conversations.
+- Clearing a conversation does not delete persistent personal memory.
+- Different users cannot access one another's memories through the portal.
+- Credentials and sensitive test strings are excluded from memory.
+- Duplicate memories are filtered during retrieval.
+- Updated facts and conflicting memories behave as documented.
+- Memory writes do not block chat responses.
+- Chat continues if the memory service is unavailable.
 
-Identify what can be reused directly, what requires adaptation, what is missing, and what should be left with its existing owners.
+Measure memory extraction, storage, retrieval, queue wait and additional chat latency.
 
-Prefer small, compatible changes and existing service interfaces over copying entire implementations.
+Do not change Mem0's underlying extraction or correction behavior unless you discover a clear regression introduced by our code.
 
-If there is a substantial change required to Understand, authentication or the underlying architecture, document the recommendation separately rather than modifying those components immediately.
+## 3. Validate Layer 2 — Shared project context
 
-## 3. Extend the Lyra Context Manager
+Reuse the existing synthetic test documents created under lra0-validation-task1, or create isolated synthetic fixtures if needed.
 
-Continue on feat/context-manager-foundation in lra0-portal.
+Validate:
 
-Review and integrate the existing Context Manager with:
+- PDF, Word and text document extraction.
+- Automatic indexing after upload.
+- Retrieval from the beginning, middle and end of long documents.
+- Retrieval across multiple documents.
+- Unrelated questions returning no irrelevant document context.
+- Document replacement and unchanged-content detection.
+- Attachment and project deletion.
+- Prevention of outdated or deleted content reappearing.
+- Selected attachment filtering.
+- Project isolation.
+- Retrieval fallback when the document service is unavailable.
 
+Confirm that project context is stored and retrieved using project identity, not uploader identity.
+
+Confirm that authorized members receive the same project knowledge wherever existing permissions allow.
+
+Do not broaden project chat permissions or expose existing private conversation histories. The project-access changes are a separate work item.
+
+## 4. Validate Layer 3 — Codebase context
+
+Use an isolated brownfield project with an approved test repository.
+
+Validate the existing Understand functionality:
+
+- Repository analysis.
+- Codebase overview.
+- Published overview being indexed through the precedent material flow.
+- Retrieval of the published overview.
+- Republishing updated analysis without retaining outdated indexed content.
+- Codebase context reaching the relevant document generation and build workflows.
+- Prevention of duplicate Understand context in build briefs.
+
+For the standalone Understand MCP, rerun its existing 72 tests independently.
+
+Do not integrate the new MCP server into SuperChat or coding agents yet. Project-level authorization and portal-project connectivity remain pending alignment.
+
+Do not rebuild functionality already available in the DLC0 context engine.
+
+## 5. Validate the Context Manager
+
+This is the primary focus of this task.
+
+Compare the behavior with CONTEXT_MANAGER_ENABLED=false and CONTEXT_MANAGER_ENABLED=true.
+
+Test the following workflows:
+
+- SuperChat.
+- Project chat.
 - BRD generation.
 - PRD generation.
 - Design generation.
 - Technical specification generation.
-- Per-requirement and feature document generation.
-- Coding agent build briefs.
-
-Reuse existing prompt builders, project document retrieval, approved upstream documents, Understand overviews and selected requirements.
-
-If the enterprise investigation identifies a better, compatible approach to context management, consider it before extending our implementation.
-
-Do not duplicate functionality unnecessarily.
-
-## 4. Persona and context allocation
-
-Continue using configurable allocations based on the persona, task and project type.
-
-For example:
-
-- Project managers should prioritize business and project documentation.
-- Developers should prioritize technical requirements and codebase understanding.
-- Security reviewers should prioritize security requirements and relevant technical information.
-- Greenfield projects should not allocate unnecessary space to nonexistent codebase context.
-
-Reuse unused context space where appropriate.
-
-Preserve system instructions, the current task and critical approved requirements.
-
-Do not introduce additional LLM calls just to determine context allocation.
-
-Personal memory must not appear in shared project artifacts or coding agent build briefs.
-
-## 5. Context budget enforcement
-
-Extend the existing RequestGuard to the applicable document-generation model calls.
-
-Account for the appropriate output token reservation for each workflow.
-
-Review existing character limits and avoid unnecessary or repeated truncation.
-
-For coding agent build briefs, respect the downstream request limits.
-
-Clearly distinguish context budget enforcement within the portal from enforcement inside the external agent runtime.
-
-Do not silently drop mandatory requirements.
-
-## 6. Understand MCP integration
-
-Keep our existing Understand MCP implementation intact while investigating the enterprise implementation.
-
-If DLC0 already provides equivalent or better MCP functionality, identify how we can reuse it in Lyra.
-
-The existing project-level authorization and portal-project connectivity limitations must remain documented.
-
-Do not expose the new MCP adapter to unauthorized projects, weaken existing permissions or introduce a separate authentication system.
-
-Continue using the existing authorized Understand functionality in Lyra until the appropriate integration is established.
-
-Do not let this investigation block independent Context Manager development.
-
-## 7. Testing and code quality
-
-Keep CONTEXT_MANAGER_ENABLED disabled by default and preserve existing behavior when disabled.
-
-Test the following using isolated synthetic projects:
-
-- Greenfield and brownfield flows.
-- Persona-based allocations.
-- BRD, PRD, design and technical specification generation.
 - Requirement and feature document generation.
-- Coding agent build payloads.
-- Large documents and multiple relevant documents.
-- Missing or unavailable memory sources.
-- Duplicate context prevention.
-- Selected attachment handling.
-- Unauthorized project access.
-- Personal memory exclusion.
-- Budget enforcement.
-- Existing functionality regression.
+- Coding agent build brief preparation.
 
-Reuse existing clients, configuration and test patterns.
+For the same project and task, compare the allocations for:
 
-Keep logs free of prompt contents, source code, document contents, memories and credentials.
+- General user.
+- Project manager.
+- Developer.
+- Security reviewer.
 
-## 8. Deliverables
+Verify that:
 
-Provide a consolidated report covering:
+- Project managers receive more relevant business and project documentation.
+- Developers receive more relevant codebase and technical context where available.
+- Security reviewers receive appropriate security and technical information.
+- Greenfield projects do not allocate space to nonexistent codebase information.
+- Unused space is redistributed among eligible sources.
+- Personal memory is never included in shared project artifacts or coding agent build briefs.
+- Mandatory requirements and system instructions are preserved.
+- Duplicate information is excluded.
+- Oversized requests are handled explicitly.
+- Tool results and continuation rounds stay within the estimated request budget wherever the RequestGuard is integrated.
+- Disabling the feature restores existing behavior.
 
-### Enterprise investigation
+Verify the configured 32,000-token chat cap, 64,000-token generation cap and 40,000-character build brief limit.
 
-- Repositories, branches and commits inspected.
-- Existing enterprise capabilities.
-- Comparison between Lyra and DLC0.
-- Functionality we should bring from DLC0 into Lyra.
-- Functionality we should eventually bring from Lyra into DLC0.
-- Potential duplication or architectural differences.
-- Recommended integration changes.
-- Any repositories or functionality that could not be inspected.
+Check the actual model context windows and output limits through the existing gateway configuration or approved model metadata.
 
-### Context Manager implementation
+Do not assume every model supports 128,000 tokens. If the actual limits cannot be verified, report that and keep the feature disabled by default.
 
-- What was implemented.
-- Files changed.
-- Integration points.
-- Example persona allocations.
-- Before-and-after context preparation.
-- Test results and performance measurements.
-- Remaining limitations.
+## 6. Performance and quality validation
+
+Compare the legacy and Context Manager paths using identical inputs wherever possible.
+
+Capture:
+
+- Memory retrieval latency.
+- Project document retrieval latency.
+- Codebase context retrieval latency.
+- Context Manager processing time.
+- Total context preparation time.
+- Estimated input tokens.
+- Actual input tokens reported by the gateway, where available.
+- Context allocation and usage by source.
+- Time to first token.
+- Total LLM response time.
+- Answer and generated-document quality.
+
+Check whether the managed prompts are unnecessarily larger than the legacy prompts.
+
+Include tests with small and large documents, multiple documents and concurrent requests.
+
+Clearly distinguish local processing measurements from actual network and LLM latency.
+
+Do not claim exact token enforcement when using estimated token counts.
+
+## 7. Validate against Lyra dev where possible
+
+We previously confirmed that the memory service and project document APIs are deployed and accessible from the Lyra backend.
+
+However, my UI testing was blocked because my account did not have application-code membership.
+
+If authorized access is available, use an isolated synthetic project to validate the actual browser-to-backend-to-memory-service-to-LLM flow.
+
+If access is still blocked:
+
+- Do not bypass authentication or modify membership.
+- Continue with isolated local integration tests.
+- Use the existing approved local gateway configuration for limited synthetic LLM tests where available.
+- Give me exact manual UI testing steps for when my access is available.
+
+Do not interrupt shared dev services to test failure scenarios. Simulate failures locally.
+
+Also verify whether the previously identified GitOps and Vault configuration mismatch still exists. Report it separately without making deployment changes.
+
+## 8. Regression testing and PR readiness
+
+Rerun the relevant portal and memory service test suites.
+
+Investigate failures sufficiently to distinguish:
+
+- Existing base-branch failures.
+- Environment-dependent failures.
+- Actual regressions introduced by our changes.
+
+Verify that tests do not depend on unrelated local environment settings or accidentally use real credentials.
+
+Fix genuine regressions within our implementation scope. Do not expand into unrelated portal features.
+
+Review the final changes for unnecessary files, sensitive information, duplicate logic and local configuration changes.
+
+Keep CONTEXT_MANAGER_ENABLED=false by default.
+
+Prepare a concise PR title and description for the Context Manager branch, including test evidence, feature flags, limitations and deployment requirements.
+
+Keep Understand MCP separate. Recommend whether it should remain a local reference implementation or be submitted as a separate draft PR, considering the existing DLC0 MCP implementation.
+
+## 9. Final consolidated report
+
+Return the report directly in the conversation, covering:
+
+- Current repository, branch and PR status.
+- Layer 1, Layer 2 and Layer 3 validation results.
+- Context Manager validation results.
+- Persona allocation examples.
+- Before-and-after performance and token usage.
+- Real tests versus simulated tests.
+- Bugs discovered and fixed.
+- Remaining blockers and limitations.
 - Local commit IDs.
+- PR readiness.
+- Exact steps for manual Lyra UI testing.
+- Recommended next steps.
 
-Clearly distinguish verified code findings, actual execution, simulated tests and recommendations.
+Do not create additional report files.
 
-## 9. Scope
+Do not work on Layer 4, port changes into DLC0, introduce new authentication mechanisms, change database schemas or modify GitOps and Vault.
 
-- Lyra remains our initial implementation and testing environment.
-- Reuse enterprise capabilities wherever appropriate.
-- Do not modify enterprise repositories.
-- Do not modify PostgreSQL schemas, GitOps or Vault.
-- Do not introduce unnecessary architectural changes.
-- Do not work on Layer 4 execution memory.
-- Commit completed Lyra changes locally.
-- Do not push, merge or deploy.
+Commit any necessary fixes locally.
 
-If enterprise repository access is blocked, report the blocker and continue the independent Lyra Context Manager work.
-
-Keep the implementation small, reusable and aligned with the long-term enterprise architecture.
+Do not push, merge or deploy without my approval.
