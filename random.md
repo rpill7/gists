@@ -1,82 +1,159 @@
-Continue from the existing DLC0 portal branch feat/superchat-personal-memory.
+# Task 1 — Lyra Project Context End-to-End Validation
 
-Following our discussion internally, we are delivering Layer 1 first. Layers 2 and 3 will be handled through separate PRs later.
+We have already implemented personal memory, precedent material indexing and retrieval, and integration with the existing Understand Publish functionality.
 
-The immediate goal is to finalize personal memory and prepare the PR.
+Our development direction is to build and validate these capabilities in Lyra first, then port the validated functionality into DLC0.
 
-### 1. Confirm chat routing
+The immediate objective is to validate project context through the actual Lyra UI before building additional functionality.
 
-- Check the latest ghe/main and relevant active branches.
-- Identify which chat execution path the current DLC0 UI actually uses.
-- Ensure personal memory works through the active chat routes.
-- Review the orchestrator /v1/chat path and determine whether it requires integration.
-- Avoid duplicate memory retrieval and storage.
-- Check for overlap with Jacob's and Ryan's changes.
+## 1. Review the current setup
 
-### 2. Finalize personal memory behavior
+Review the latest available code and deployment configuration for:
 
-- Retrieve relevant memories automatically before the agent processes the request.
-- Store memories asynchronously after successful conversation completion wherever the existing architecture supports it.
-- Investigate the start-and-poll path, which currently stores memory when a run is accepted rather than completed.
-- Derive the memory identifier consistently from the authenticated server-side LAN ID.
-- Ensure credential screening covers both user messages and any included assistant context.
-- Preserve existing conversation history, prompt limits, authentication and routing.
-- Ensure chat continues normally when memory is unavailable.
+- lra0-portal
+- lra0-mem0-service
+- lra0-gitops
 
-Do not introduce unnecessary architectural changes.
+Verify the current branches, merged PRs, deployed image versions and feature configurations.
 
-### 3. Test against the deployed memory service
+Determine whether the deployed Lyra portal is connected to the correct memory service and whether project document indexing and retrieval are enabled.
 
-Srijit helped deploy the DLC0 memory service to OCP, and we now have an endpoint.
+Verify the service connectivity, authentication and PostgreSQL connectivity without exposing credentials.
 
-Identify the correct service URL and required authentication configuration.
+Use the existing approved development environment or run the application locally if necessary.
 
-Validate actual memory storage and retrieval using synthetic test data.
+## 2. Prepare a synthetic test project
 
-Where possible, validate:
+Create an isolated test project called Client Prospector — Memory Test.
 
-- Automatic memory storage.
-- Recall across new conversations.
-- Separation between two authenticated users.
-- Asynchronous storage.
-- Search and write latency.
-- Failure handling.
+Prepare three realistic synthetic documents:
 
-Investigate any endpoint or authentication issues without weakening security or exposing secrets.
+- Business Requirements.pdf
+- Security Guidelines.docx
+- Technical Specifications.txt
 
-If live testing is blocked by missing configuration, tell me exactly what is needed.
+Include distinct requirements in each document so that we can verify where the answers originate.
 
-### 4. Prepare the PR
+Include a longer document containing an important requirement near the end, so we can verify that retrieval is not simply reading the beginning of the document.
 
-Run the relevant tests and compare the results against the base branch.
+Do not use confidential business documents.
 
-Review the changes for unnecessary code, duplicate clients and unintended changes to existing functionality.
+## 3. Validate the complete UI journey
 
-Commit any necessary fixes to the existing feature branch.
+Test the following using the actual browser and portal wherever possible:
+
+- Create the project.
+- Upload the documents through the Precedent Material panel.
+- Verify text extraction.
+- Verify automatic indexing.
+- Confirm that the indexed content exists in PostgreSQL against the correct project and attachment IDs.
+- Ask project-specific questions through project chat.
+- Generate a BRD, PRD, design and technical specification.
+- Verify that relevant document excerpts are included in the LLM context.
+- Verify that the actual LLM response correctly reflects the uploaded documents.
+
+Also test an unrelated question to ensure irrelevant project information is not unnecessarily included.
+
+If indexing status is not visible in the UI, use the existing authorized status API.
+
+## 4. Validate document lifecycle
+
+Test:
+
+- Uploading a new document.
+- Submitting unchanged content.
+- Replacing or updating a document where supported.
+- Retrieving updated information.
+- Deleting a document.
+- Confirming deleted and outdated information is no longer retrieved.
+- Memory service failure and timeout behavior.
+
+Distinguish actual vector retrieval from fallback behavior.
+
+## 5. Validate project sharing and privacy
+
+Confirm that documents remain associated with the project rather than the uploading user.
+
+Where possible, test with multiple authenticated project members and a non-member.
+
+Verify that personal memory and project context remain separate.
+
+We already know about the existing owner-only project chat restriction and viewer permission gaps. Do not change these permissions or implement a database migration as part of this task.
+
+Report any limitations caused by the existing portal permissions.
+
+## 6. Investigate context preparation for our next task
+
+Our next major capability is a Context Manager that sits above the memory layers.
+
+Review how the current Lyra implementation prepares context for:
+
+- SuperChat.
+- Project chat.
+- BRD and PRD generation.
+- Technical specification and design generation.
+- Coding agents.
+- Understand.
+
+Identify where the following information is assembled:
+
+- Personal memory.
+- Project document excerpts.
+- Codebase information.
+- Conversation history.
+- System instructions.
+- MCP tools and tool responses.
+
+Identify the existing character or token limits and where a common Context Manager could be introduced without duplicating existing functionality.
+
+The future manager should support configurable allocations based on persona and task. For example, a developer may need more code context, while a project manager may need more project documentation.
+
+These percentages are not finalized.
+
+Layer 4 execution memory is deferred and must not be a dependency.
+
+Also identify the existing Understand graph-query APIs and tools that we could reuse when exposing Understand through MCP.
+
+Do not implement the Context Manager or Understand MCP yet. We will handle those in separate tasks.
+
+## 7. Performance measurements
+
+Capture:
+
+- Document extraction time.
+- Document indexing time.
+- Document retrieval time.
+- Context preparation time.
+- Actual LLM response time.
+- Total prompt size, including retrieved information.
+- Any impact on personal memory performance.
+
+Reuse our existing timing and logging mechanisms.
+
+Do not log document content, personal memories or credentials.
+
+## 8. Final deliverables
 
 Provide:
 
-- Final implementation summary.
-- Files changed.
-- Test results.
-- Live integration results.
-- Required environment variables and Vault configuration.
-- Remaining limitations.
-- PR title and description.
-- Required GitHub issue reference.
+- Current deployment and configuration status.
+- Exact steps for me to reproduce the tests through the Lyra UI.
+- Synthetic test documents and sample questions.
+- Actual test results.
+- Screenshots or evidence where available.
+- PostgreSQL storage and retrieval verification.
+- Existing defects or missing functionality.
+- Performance measurements.
+- Recommended integration point for the Context Manager.
+- Existing Understand APIs and MCP integration opportunities.
+- Recommended next steps.
 
-Do not push until I confirm.
+Clearly distinguish tests using real services and actual model responses from tests using simulated services.
 
-### Out of scope
+If you cannot access the browser, authenticated session or actual LLM, provide the exact manual steps for me to perform those tests.
 
-- Layer 2 precedent material.
-- Layer 3 Understand.
-- Layer 4 agent execution memory.
-- Shared project chat permission changes.
-- Document upload and extraction.
-- Context manager.
-- Changes to the underlying memory service unless a genuine compatibility issue is identified.
+Do not introduce broad code changes, modify production data, change database schemas, push, merge or deploy anything without approval.
 
-Do not merge or deploy anything.
+Do not work on DLC0, Layer 4 or unrelated functionality.
 
-Keep this PR strictly focused on DLC0 SuperChat personal memory.
+Stop after completing the validation and investigation.
