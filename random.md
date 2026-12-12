@@ -1,17 +1,30 @@
-Good findings. This confirms that our Layer 2 storage design is aligned with the intended architecture. Project knowledge should be shared across authorized project members, while personal memory and individual chat conversations should remain private.
+The findings look good. Proceed with the following decisions:
 
-Proceed with the following:
+1. Commit the 63 new role-matrix tests and the project access findings document on the existing test/project-access-role-matrix branch.
 
-1. Add permanent role-matrix regression tests so we can preserve the findings from this investigation.
+2. We prefer the ChatThread.createdBy approach over the stateless chat alternative. Project knowledge should be shared, but individual conversations should remain private.
 
-2. Investigate the smallest safe change that allows authorized project members to use project chat and retrieve shared project knowledge without exposing the owner's historical conversations or allowing members to modify each other's conversations.
+3. Document the proposed database migration and affected routes. Existing conversations must retain their verified ownership. Ensure users cannot list, read, rename, clear or delete another user's conversations.
 
-3. If this requires a database schema change, explain exactly why, what columns are required, and how existing conversations would be handled. Do not implement the schema change yet.
+4. Do not implement the database migration yet. We need to align with Kulpreet because we are moving towards DLC0.
 
-4. Document the existing viewer permission issues separately, including document modification, requirement creation and Understand graph deletion.
+5. Our proposed permission model is that viewers can consume project knowledge and ask questions, but cannot modify shared documents, requirements, plans or graphs. Generating and saving project artifacts should require editor permissions. Keep this as a separate permission improvement for review.
 
-5. Leave attachment download permissions, manual project memory, personal memory and the project document storage architecture unchanged for now.
+6. Clearly distinguish existing permission gaps from our intended behavior in the regression tests.
 
-6. Identify any implications for the DLC0 implementation so that we don't repeat these permission issues in the enterprise portal.
+7. Preserve these findings and tests for the DLC0 integration so that we do not introduce the same permission issues there.
 
-Do not push, deploy or modify existing permissions yet. Report the recommended approach, test results, affected files and any decisions required from me.
+Do not modify the memory service, personal memory, precedent material storage or Understand internals.
+
+Do not push or deploy anything yet.
+
+Stop after committing the tests and documentation. Report the final commit and outstanding decisions.
+
+
+---
+
+ I validated the project context sharing. The memory storage is already project-specific rather than user-specific, so we're aligned with Sandeep's direction.
+
+One thing I noticed is that project chat is currently owner-only, while some other routes allow viewers to modify project content.
+
+We should probably align on keeping project knowledge shared but individual conversations private. I've documented the findings and added regression tests so we can account for this when integrating with DLC0.
