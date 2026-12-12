@@ -1,30 +1,82 @@
-The findings look good. Proceed with the following decisions:
+Continue from the existing DLC0 portal branch feat/superchat-personal-memory.
 
-1. Commit the 63 new role-matrix tests and the project access findings document on the existing test/project-access-role-matrix branch.
+Following our discussion internally, we are delivering Layer 1 first. Layers 2 and 3 will be handled through separate PRs later.
 
-2. We prefer the ChatThread.createdBy approach over the stateless chat alternative. Project knowledge should be shared, but individual conversations should remain private.
+The immediate goal is to finalize personal memory and prepare the PR.
 
-3. Document the proposed database migration and affected routes. Existing conversations must retain their verified ownership. Ensure users cannot list, read, rename, clear or delete another user's conversations.
+### 1. Confirm chat routing
 
-4. Do not implement the database migration yet. We need to align with Kulpreet because we are moving towards DLC0.
+- Check the latest ghe/main and relevant active branches.
+- Identify which chat execution path the current DLC0 UI actually uses.
+- Ensure personal memory works through the active chat routes.
+- Review the orchestrator /v1/chat path and determine whether it requires integration.
+- Avoid duplicate memory retrieval and storage.
+- Check for overlap with Jacob's and Ryan's changes.
 
-5. Our proposed permission model is that viewers can consume project knowledge and ask questions, but cannot modify shared documents, requirements, plans or graphs. Generating and saving project artifacts should require editor permissions. Keep this as a separate permission improvement for review.
+### 2. Finalize personal memory behavior
 
-6. Clearly distinguish existing permission gaps from our intended behavior in the regression tests.
+- Retrieve relevant memories automatically before the agent processes the request.
+- Store memories asynchronously after successful conversation completion wherever the existing architecture supports it.
+- Investigate the start-and-poll path, which currently stores memory when a run is accepted rather than completed.
+- Derive the memory identifier consistently from the authenticated server-side LAN ID.
+- Ensure credential screening covers both user messages and any included assistant context.
+- Preserve existing conversation history, prompt limits, authentication and routing.
+- Ensure chat continues normally when memory is unavailable.
 
-7. Preserve these findings and tests for the DLC0 integration so that we do not introduce the same permission issues there.
+Do not introduce unnecessary architectural changes.
 
-Do not modify the memory service, personal memory, precedent material storage or Understand internals.
+### 3. Test against the deployed memory service
 
-Do not push or deploy anything yet.
+Srijit helped deploy the DLC0 memory service to OCP, and we now have an endpoint.
 
-Stop after committing the tests and documentation. Report the final commit and outstanding decisions.
+Identify the correct service URL and required authentication configuration.
 
+Validate actual memory storage and retrieval using synthetic test data.
 
----
+Where possible, validate:
 
- I validated the project context sharing. The memory storage is already project-specific rather than user-specific, so we're aligned with Sandeep's direction.
+- Automatic memory storage.
+- Recall across new conversations.
+- Separation between two authenticated users.
+- Asynchronous storage.
+- Search and write latency.
+- Failure handling.
 
-One thing I noticed is that project chat is currently owner-only, while some other routes allow viewers to modify project content.
+Investigate any endpoint or authentication issues without weakening security or exposing secrets.
 
-We should probably align on keeping project knowledge shared but individual conversations private. I've documented the findings and added regression tests so we can account for this when integrating with DLC0.
+If live testing is blocked by missing configuration, tell me exactly what is needed.
+
+### 4. Prepare the PR
+
+Run the relevant tests and compare the results against the base branch.
+
+Review the changes for unnecessary code, duplicate clients and unintended changes to existing functionality.
+
+Commit any necessary fixes to the existing feature branch.
+
+Provide:
+
+- Final implementation summary.
+- Files changed.
+- Test results.
+- Live integration results.
+- Required environment variables and Vault configuration.
+- Remaining limitations.
+- PR title and description.
+- Required GitHub issue reference.
+
+Do not push until I confirm.
+
+### Out of scope
+
+- Layer 2 precedent material.
+- Layer 3 Understand.
+- Layer 4 agent execution memory.
+- Shared project chat permission changes.
+- Document upload and extraction.
+- Context manager.
+- Changes to the underlying memory service unless a genuine compatibility issue is identified.
+
+Do not merge or deploy anything.
+
+Keep this PR strictly focused on DLC0 SuperChat personal memory.
