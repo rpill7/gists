@@ -1,105 +1,66 @@
-# Task 6A — Context Manager PR and Gateway Compatibility
+# Task 6B — Gateway Fix Review and Final Rollout Preparation
 
-Task 5 validation is complete.
+Context Manager draft PR #56 is now open against lyra. Keep it independent, and keep CONTEXT_MANAGER_ENABLED=false.
 
-The current local branches are:
+The persona configuration is satisfactory. Do not refactor or change it further.
 
-- feat/context-manager-foundation — be77367
-- feat/understand-mcp — cd13bcf
-- test/project-access-role-matrix — c992a14
+## 1. Gateway output-limit fix
 
-Our focus now is preparing the Context Manager for review and resolving the gateway compatibility issue.
+Review the existing local branch fix/gateway-output-limit, commit 0ddff65.
 
-## 1. Context Manager PR
+Validate the following:
 
-Review the final Context Manager changes against the latest origin/lyra.
+- Use max_completion_tokens for the verified models and gateway routes that support it.
+- Avoid assuming every future Anthropic model supports the same behavior simply because its model ID has the same prefix.
+- Keep the supported model configuration centralized and configurable.
+- Preserve existing behavior for unverified models.
+- Confirm the rollback configuration works.
+- Check the behavior when the Context Manager feature flag is disabled, since this fix also affects existing LLM calls.
 
-Confirm that:
+Test chat truncation, document continuation, reasoning models returning empty responses, and incomplete generated documents.
 
-- CONTEXT_MANAGER_ENABLED remains false by default.
-- Existing behavior is preserved when disabled.
-- No credentials, local configuration or unnecessary files are included.
-- There are no database schema changes or new dependencies.
+Ensure that empty or incomplete generated documents are not silently treated as successfully completed artifacts.
 
-The two enterprise investigation Markdown files were removed from the final diff but still exist in earlier local commits.
+Do not modify Understand's complete_json calls in this task.
 
-Create a clean review branch containing only the final intended code changes if necessary to avoid publishing those reports in GitHub history. Preserve the original local branch. Do not rewrite or force-push existing history.
+Keep the existing input and output caps configurable.
 
-Verify the final diff and rerun the relevant tests.
+## 2. RouteX investigation
 
-Push the clean Context Manager changes and create a draft PR against lyra. Include the validation results, configuration, known limitations and outstanding deployment requirements.
+Investigate the 401 Unauthorized responses observed from the Lyra dev pod.
 
-Do not merge or deploy.
+Review the existing configuration, authentication flow and relevant logs without exposing credentials.
 
-## 2. Investigate gateway output limits
+Determine whether this is a configuration issue, missing permission or an upstream service issue.
 
-During Task 5, the tested gateway route ignored max_tokens but respected max_completion_tokens.
+Do not modify RouteX authentication, Vault, GitOps or shared infrastructure. Report what needs to be fixed and by whom.
 
-Investigate:
+## 3. PR readiness
 
-- All existing portal LLM call sites.
-- Which models and gateway routes are configured.
-- Whether max_completion_tokens is supported consistently.
-- Streaming and non-streaming behavior.
-- Document continuation rounds.
-- Actual input and output token usage returned by the gateway.
-- Available model context windows and output limits.
+Rerun the relevant tests and review the gateway fix diff.
 
-Use small synthetic requests and approved gateway access.
+The gateway fix is currently stacked on the Context Manager branch.
 
-Do not assume that behavior observed with one model applies to every model.
+Determine whether it can be submitted independently against lyra. If not, recommend a stacked PR against feat/context-manager that can later be retargeted to lyra.
 
-If compatibility can be verified, implement the smallest appropriate fix on a separate local branch with regression tests.
+Do not include unrelated Context Manager changes in the gateway fix PR.
 
-Do not globally replace max_tokens without confirming compatibility.
-
-If model limits or parameter behavior cannot be verified, document the exact questions we need to ask the gateway team.
-
-Keep our existing 32k chat and 64k generation caps configurable and provisional.
-
-## 3. Preserve our current scope
-
-- Do not modify the memory service's extraction behavior.
-- Do not change the database schema.
-- Do not broaden project permissions.
-- Keep Understand MCP as a local reference implementation.
-- Do not implement persona-conditioned retrieval yet.
-- Do not modify GitOps or Vault.
-- Do not port changes to DLC0 yet.
-- Do not work on Layer 4.
+Check the latest CI results for PR #56 and investigate the two failing control evaluations where accessible. Do not bypass any required checks.
 
 ## 4. Final report
 
-Return the following directly in the conversation:
+Return directly in the conversation:
 
-- Context Manager PR number and link.
-- Final branch and commit information.
-- CI and security check results.
-- Gateway compatibility findings by model and route.
-- Any proposed or implemented gateway fixes.
-- Remaining blockers before enabling the Context Manager.
-- Exact questions for the gateway team.
-- Recommended next steps.
+- Gateway fix validation results.
+- Remaining risks and behavioral changes.
+- RouteX investigation findings.
+- Recommended PR target and merge order.
+- Latest PR #56 status.
+- Remaining deployment configuration.
+- Questions requiring answers from the gateway or platform owners.
 
-Do not create additional Markdown report files.
+Do not create Markdown report files.
 
-You are authorized to push and open only the Context Manager draft PR. Keep any gateway fixes local for review. Do not merge, deploy or enable the feature.
+Do not work on Layer 4, Understand MCP integration, persona-conditioned retrieval or DLC0 migration.
 
-
-
-## Additional validation — Persona configuration
-
-Before opening the Context Manager PR, confirm that:
-
-- All persona allocation weights are centrally maintained in policy.py or a dedicated configuration file.
-- Persona weights can be overridden through configuration without modifying the Context Manager logic.
-- No individual workflow hardcodes its own persona allocation percentages.
-- Adding a new persona or adjusting an existing persona does not require changes across multiple files.
-- Unused allocations are redistributed only among eligible sources.
-- Persona selection never overrides project authorization or personal memory privacy.
-
-Show me the current configuration structure, the exact format for overriding persona weights, and whether a service restart is required when changing them.
-
-Keep the existing weights as configurable starting values. Do not introduce a persona UI, automatic persona selection or persona-based retrieval in this task.
-
-If the existing implementation already satisfies these requirements, do not refactor it unnecessarily.
+Commit necessary fixes locally, but do not push, merge, deploy or enable the feature without my approval.
