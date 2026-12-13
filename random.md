@@ -1,25 +1,22 @@
-I have now added the following variables to my local portal .env:
+Go ahead with the minimal RouteX TLS configuration fix.
 
-- ROUTEX_ENABLED=true
-- ROUTEX_API_KEY
+All three RouteX environment variables are now configured in my local .env.
 
-Please proceed with validating the RouteX integration.
+- Create a separate branch off the latest lyra.
+- Update the RouteX client to reuse the portal's existing TLS configuration and approved corporate certificate trust settings.
+- Ensure certificate verification remains enabled. If an approved corporate CA certificate is required, tell me what needs to be configured.
+- Do not introduce an authentication bypass or disable certificate verification.
+- Add regression tests covering the HTTPS connection, certificate verification and existing fallback behavior.
+- Restart the local backend and validate RouteX through the actual application without the temporary test wrapper.
+- Confirm that authentication, model selection and streamed chat responses work.
+- Confirm that the fallback to Claude Sonnet 4.6 still works when RouteX is unavailable.
 
-1. Confirm that all required RouteX environment variables are available, including ROUTEX_URL. Reuse the existing configuration wherever possible.
-2. If any variable is missing, provide its exact name, expected value or Vault location so I can configure it.
-3. Verify RouteX connectivity and authentication using the existing configuration.
-4. Confirm that RouteX no longer returns 401 Unauthorized from the local portal.
-5. Send a few synthetic test requests and verify which model RouteX selects.
-6. Confirm that the selected models are available through our existing LLM gateway and that chat responses work.
-7. Verify that Claude Sonnet 4.6 remains the fallback if RouteX is unavailable.
-8. Report any additional configuration required for the deployed Lyra portal, since my local .env changes do not automatically update Kubernetes.
+Keep this change independent of Context Manager PR #56 and the gateway output-limit fix.
 
-We are not interested in adding or supporting unavailable GPT models at this point.
+Do not change RouteX's model-selection logic, Mem0, Understand, PostgreSQL, Vault or GitOps.
 
-Do not print API keys, tokens or other credentials. Do not modify Vault, GitOps, authentication logic or deployments.
+Do not investigate unavailable GPT models.
 
-Keep the Context Manager feature flag disabled for now.
+Commit the fix locally if the tests pass, but do not push, merge or deploy anything.
 
-Do not push, merge or create any additional PRs yet.
-
-Return a simple report directly in the conversation showing what works, what is missing, the selected models, response latency and any remaining blockers. Do not create Markdown files.
+Return the results directly in the conversation. Do not create Markdown files.
