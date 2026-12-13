@@ -84,3 +84,22 @@ Return the following directly in the conversation:
 Do not create additional Markdown report files.
 
 You are authorized to push and open only the Context Manager draft PR. Keep any gateway fixes local for review. Do not merge, deploy or enable the feature.
+
+
+
+## Additional validation — Persona configuration
+
+Before opening the Context Manager PR, confirm that:
+
+- All persona allocation weights are centrally maintained in policy.py or a dedicated configuration file.
+- Persona weights can be overridden through configuration without modifying the Context Manager logic.
+- No individual workflow hardcodes its own persona allocation percentages.
+- Adding a new persona or adjusting an existing persona does not require changes across multiple files.
+- Unused allocations are redistributed only among eligible sources.
+- Persona selection never overrides project authorization or personal memory privacy.
+
+Show me the current configuration structure, the exact format for overriding persona weights, and whether a service restart is required when changing them.
+
+Keep the existing weights as configurable starting values. Do not introduce a persona UI, automatic persona selection or persona-based retrieval in this task.
+
+If the existing implementation already satisfies these requirements, do not refactor it unnecessarily.
