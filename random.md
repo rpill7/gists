@@ -1,66 +1,58 @@
-# Task 6B — Gateway Fix Review and Final Rollout Preparation
+# Task 6B — Final Gateway Validation and PR Readiness
 
-Context Manager draft PR #56 is now open against lyra. Keep it independent, and keep CONTEXT_MANAGER_ENABLED=false.
+Let's simplify the scope.
 
-The persona configuration is satisfactory. Do not refactor or change it further.
+Lyra's existing environment variables are configured correctly for chat, and we have already validated real LLM responses.
+
+For now, focus on the existing default model, Claude Sonnet 4.6. We do not need to add, configure or investigate GPT models that are not currently available.
 
 ## 1. Gateway output-limit fix
 
-Review the existing local branch fix/gateway-output-limit, commit 0ddff65.
+Review the existing local branch fix/gateway-output-limit.
 
-Validate the following:
+- Use max_completion_tokens for the verified default model and gateway route.
+- Keep model compatibility configurable for future expansion.
+- Preserve existing behavior for other models.
+- Do not introduce additional model configurations unnecessarily.
+- Reuse the existing Lyra environment configuration.
+- Confirm the effective context window and output limits for the default model, if available.
 
-- Use max_completion_tokens for the verified models and gateway routes that support it.
-- Avoid assuming every future Anthropic model supports the same behavior simply because its model ID has the same prefix.
-- Keep the supported model configuration centralized and configurable.
-- Preserve existing behavior for unverified models.
-- Confirm the rollback configuration works.
-- Check the behavior when the Context Manager feature flag is disabled, since this fix also affects existing LLM calls.
+Validate the fix against Claude Sonnet 4.6 for:
 
-Test chat truncation, document continuation, reasoning models returning empty responses, and incomplete generated documents.
+- SuperChat and project chat.
+- BRD, PRD and technical document generation.
+- Document continuation when the output limit is reached.
+- Empty or incomplete responses.
+- Context Manager enabled and disabled.
 
-Ensure that empty or incomplete generated documents are not silently treated as successfully completed artifacts.
+Ensure incomplete documents are not silently marked as successfully generated.
 
-Do not modify Understand's complete_json calls in this task.
+Keep the existing token limits configurable. Do not change Understand's LLM calls.
 
-Keep the existing input and output caps configurable.
+## 2. RouteX
 
-## 2. RouteX investigation
+Since the existing default model is working, do not spend time fixing RouteX.
 
-Investigate the 401 Unauthorized responses observed from the Lyra dev pod.
-
-Review the existing configuration, authentication flow and relevant logs without exposing credentials.
-
-Determine whether this is a configuration issue, missing permission or an upstream service issue.
-
-Do not modify RouteX authentication, Vault, GitOps or shared infrastructure. Report what needs to be fixed and by whom.
+Report the 401 finding as a separate issue for the RouteX team. Verify that the existing fallback behavior works without making authentication or configuration changes.
 
 ## 3. PR readiness
 
-Rerun the relevant tests and review the gateway fix diff.
+- Review the latest status of Context Manager PR #56.
+- Keep the gateway fix as a separate change.
+- Rerun the relevant regression tests.
+- Recommend the PR target and merge order.
+- Report any genuine blockers.
 
-The gateway fix is currently stacked on the Context Manager branch.
+Keep CONTEXT_MANAGER_ENABLED=false until the default model's limits, output enforcement and authorized dev testing are confirmed.
 
-Determine whether it can be submitted independently against lyra. If not, recommend a stacked PR against feat/context-manager that can later be retargeted to lyra.
+## 4. Scope restrictions
 
-Do not include unrelated Context Manager changes in the gateway fix PR.
+Do not change persona configuration, Mem0, PostgreSQL, Understand MCP, GitOps or Vault.
 
-Check the latest CI results for PR #56 and investigate the two failing control evaluations where accessible. Do not bypass any required checks.
+Do not work on GPT model integration, DLC0 migration or Layer 4.
 
-## 4. Final report
+Do not create additional Markdown report files.
 
-Return directly in the conversation:
+Return all findings directly in the conversation, including test results, branch status, remaining blockers and recommended next steps.
 
-- Gateway fix validation results.
-- Remaining risks and behavioral changes.
-- RouteX investigation findings.
-- Recommended PR target and merge order.
-- Latest PR #56 status.
-- Remaining deployment configuration.
-- Questions requiring answers from the gateway or platform owners.
-
-Do not create Markdown report files.
-
-Do not work on Layer 4, Understand MCP integration, persona-conditioned retrieval or DLC0 migration.
-
-Commit necessary fixes locally, but do not push, merge, deploy or enable the feature without my approval.
+Commit necessary fixes locally. Do not push, merge or deploy without my approval.
