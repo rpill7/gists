@@ -1,58 +1,25 @@
-# Task 6B — Final Gateway Validation and PR Readiness
+I have now added the following variables to my local portal .env:
 
-Let's simplify the scope.
+- ROUTEX_ENABLED=true
+- ROUTEX_API_KEY
 
-Lyra's existing environment variables are configured correctly for chat, and we have already validated real LLM responses.
+Please proceed with validating the RouteX integration.
 
-For now, focus on the existing default model, Claude Sonnet 4.6. We do not need to add, configure or investigate GPT models that are not currently available.
+1. Confirm that all required RouteX environment variables are available, including ROUTEX_URL. Reuse the existing configuration wherever possible.
+2. If any variable is missing, provide its exact name, expected value or Vault location so I can configure it.
+3. Verify RouteX connectivity and authentication using the existing configuration.
+4. Confirm that RouteX no longer returns 401 Unauthorized from the local portal.
+5. Send a few synthetic test requests and verify which model RouteX selects.
+6. Confirm that the selected models are available through our existing LLM gateway and that chat responses work.
+7. Verify that Claude Sonnet 4.6 remains the fallback if RouteX is unavailable.
+8. Report any additional configuration required for the deployed Lyra portal, since my local .env changes do not automatically update Kubernetes.
 
-## 1. Gateway output-limit fix
+We are not interested in adding or supporting unavailable GPT models at this point.
 
-Review the existing local branch fix/gateway-output-limit.
+Do not print API keys, tokens or other credentials. Do not modify Vault, GitOps, authentication logic or deployments.
 
-- Use max_completion_tokens for the verified default model and gateway route.
-- Keep model compatibility configurable for future expansion.
-- Preserve existing behavior for other models.
-- Do not introduce additional model configurations unnecessarily.
-- Reuse the existing Lyra environment configuration.
-- Confirm the effective context window and output limits for the default model, if available.
+Keep the Context Manager feature flag disabled for now.
 
-Validate the fix against Claude Sonnet 4.6 for:
+Do not push, merge or create any additional PRs yet.
 
-- SuperChat and project chat.
-- BRD, PRD and technical document generation.
-- Document continuation when the output limit is reached.
-- Empty or incomplete responses.
-- Context Manager enabled and disabled.
-
-Ensure incomplete documents are not silently marked as successfully generated.
-
-Keep the existing token limits configurable. Do not change Understand's LLM calls.
-
-## 2. RouteX
-
-Since the existing default model is working, do not spend time fixing RouteX.
-
-Report the 401 finding as a separate issue for the RouteX team. Verify that the existing fallback behavior works without making authentication or configuration changes.
-
-## 3. PR readiness
-
-- Review the latest status of Context Manager PR #56.
-- Keep the gateway fix as a separate change.
-- Rerun the relevant regression tests.
-- Recommend the PR target and merge order.
-- Report any genuine blockers.
-
-Keep CONTEXT_MANAGER_ENABLED=false until the default model's limits, output enforcement and authorized dev testing are confirmed.
-
-## 4. Scope restrictions
-
-Do not change persona configuration, Mem0, PostgreSQL, Understand MCP, GitOps or Vault.
-
-Do not work on GPT model integration, DLC0 migration or Layer 4.
-
-Do not create additional Markdown report files.
-
-Return all findings directly in the conversation, including test results, branch status, remaining blockers and recommended next steps.
-
-Commit necessary fixes locally. Do not push, merge or deploy without my approval.
+Return a simple report directly in the conversation showing what works, what is missing, the selected models, response latency and any remaining blockers. Do not create Markdown files.
