@@ -1,22 +1,17 @@
-Go ahead with the minimal RouteX TLS configuration fix.
+<img width="932" height="1068" alt="image" src="https://github.com/user-attachments/assets/fac05699-464b-464d-bb27-1ec043c4f330" />
 
-All three RouteX environment variables are now configured in my local .env.
 
-- Create a separate branch off the latest lyra.
-- Update the RouteX client to reuse the portal's existing TLS configuration and approved corporate certificate trust settings.
-- Ensure certificate verification remains enabled. If an approved corporate CA certificate is required, tell me what needs to be configured.
-- Do not introduce an authentication bypass or disable certificate verification.
-- Add regression tests covering the HTTPS connection, certificate verification and existing fallback behavior.
-- Restart the local backend and validate RouteX through the actual application without the temporary test wrapper.
-- Confirm that authentication, model selection and streamed chat responses work.
-- Confirm that the fallback to Claude Sonnet 4.6 still works when RouteX is unavailable.
 
-Keep this change independent of Context Manager PR #56 and the gateway output-limit fix.
+The RouteX TLS fix is satisfactory. Keep fix/routex-tls committed locally. Do not push it or spend any further time on RouteX.
 
-Do not change RouteX's model-selection logic, Mem0, Understand, PostgreSQL, Vault or GitOps.
+Return to our primary objective of memory and context management.
 
-Do not investigate unavailable GPT models.
+Push the existing independent fix/gateway-output-limit-lyra branch and open a separate draft PR against lyra.
 
-Commit the fix locally if the tests pass, but do not push, merge or deploy anything.
+Before pushing, confirm that its diff contains only the gateway output-limit fix and its associated tests.
 
-Return the results directly in the conversation. Do not create Markdown files.
+Keep Context Manager PR #56 separate and unchanged, with its feature flag off.
+
+Report the new PR, CI results, merge dependencies and remaining blockers.
+
+Do not merge or deploy anything. Do not start any new implementation, Layer 4 or DLC0 migration. Do not create Markdown files.
