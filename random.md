@@ -1,87 +1,73 @@
+I have been requested to review Ryan's DLC0 portal PR #238.
 
------
-Create a reusable local coding agent named dlc0-context-tracker using the agent configuration mechanism supported by this coding environment.
+https://rbc.ghe.com/rbc-to/dlc0-portal/pull/238
 
-Keep it in an approved local, user-level location, outside tracked corporate repository files.
+Before accessing enterprise GitHub, locate and read the local, untracked CLAUDE.md file inside dlc0-portal. Follow its GHE access instructions.
 
-Its purpose is to periodically review changes across DLC0 that affect our memory and context management work.
+We have previously reviewed Ryan's architecture and its overlap with our memory and Context Manager work. This time, I want a proper code review before providing feedback on his PR.
 
-**Permanent access instructions**
+**1. Review the actual changes**
 
-Before interacting with any DLC0 enterprise GitHub repository, locate and read the local, untracked CLAUDE.md file inside dlc0-portal.
+- Fetch the latest PR head and compare it against the latest main.
+- Review the actual changed code, not just the PR description.
+- Identify whether any of the 149 changed files include unrelated changes already being consolidated into main.
+- Review existing reviewer comments and determine whether they have been addressed.
+- Confirm the latest CI, conflicts and approval status.
 
-Follow its enterprise GitHub access instructions. Never expose credentials or commit that file.
+**2. Review implementation quality**
 
-**What to track**
+Pay particular attention to:
 
-Our work:
-- DLC0 personal memory PR #261.
-- DLC0 memory service and project document integration.
-- Lyra Context Manager PR #56.
-- Lyra gateway fix PR #57.
-- Lyra Understand MCP PR #58.
-- Any subsequent memory and context management PRs.
+- Understand analysis through agent-workflows.
+- Context engine integration.
+- Project-level and repository-level access permissions.
+- Multi-repository and multi-appcode projects.
+- Passing user identity, project ID and feature ID to downstream services.
+- Project and repository additions and removals.
+- Synchronization through scope_outbox.
+- Handling failures, timeouts and unavailable services.
+- Database migrations and Vault configuration.
+- Backward compatibility when Understand is disabled.
 
-Ryan's work:
-- dlc0-context-engine #11
-- dlc0-portal #238
-- dlc0-pi-agent #11
-- dlc0-kitaru-executor #6
-- dlc0-microvm-guest-shim #6
-- dlc0-sandbox-image #4
-- dlc0-agent-workflows #16
-- dlc0-agent-execution-policies #6
-- dlc0-egress-proxy #14
+Ensure there are no opportunities for users to retrieve information from unauthorized projects or repositories.
 
-Also discover new relevant PRs involving context preparation, artifact storage, project collaboration, permissions, personas, token management and agent execution.
+**3. Check the impact on our work**
 
-**Review process**
+Review compatibility with:
 
-Use today's completed investigation as the initial baseline.
+- PR #261 — Layer 1 personal memory.
+- PR #278 — Layer 2 project document client.
+- Future Context Manager integration.
+- Approved artifact indexing and retrieval.
+- Project collaboration and persona-based permissions.
 
-Maintain a minimal local record of previously reviewed commit SHAs, PR statuses and unresolved questions. Do not store credentials or copies of confidential source code in this record.
+Identify whether Ryan's changes overwrite, conflict with or change any of the interfaces we depend on.
 
-On each invocation:
+Do not recommend duplicating capabilities that Ryan has already implemented.
 
-1. Check the latest PR statuses, approvals, commits, conflicts and CI results.
-2. Identify new relevant PRs.
-3. Review only meaningful changes since the previous baseline.
-4. Identify overlap or dependencies affecting our work.
-5. Identify resolved blockers and new blockers.
-6. Recommend what we should work on next.
+**4. Validate the tests**
 
-Do not repeat the entire repository investigation unless a significant architecture change requires it.
+Review whether the existing tests adequately cover the new functionality and failure scenarios.
 
-**Report format**
+Run relevant tests, type checking and linting in an isolated local checkout where possible, without disturbing my existing branches or running application.
 
-- Review date and time.
-- What changed since the last review.
-- Our PR status.
-- Ryan's PR status.
-- New relevant developments.
-- Impact on our implementation.
-- Decisions requiring alignment.
-- Recommended next actions.
+Clearly distinguish tests you actually executed from results reported in the PR description.
 
-Clearly distinguish code inspection, reported test results and actual runtime verification.
+**5. Provide code review feedback**
 
-This agent must be strictly read-only when interacting with corporate repositories and services. It must never automatically implement changes, push, merge, comment on PRs, modify Vault or deploy anything.
+Return findings grouped into:
 
-I intend to invoke this agent manually approximately once every two days.
+- Must fix before merging.
+- Recommended improvements.
+- Questions or alignment needed.
+- Things that have been implemented correctly.
 
-Create the reusable agent locally and tell me exactly how to invoke it in future sessions. Do not commit its configuration to any repository.
+For every identified issue, provide the file name, line number, explanation, impact and a short, constructive review comment that I can directly paste into GitHub.
 
+Do not manufacture issues just to provide review comments. If the implementation is satisfactory, say so.
 
+Finally, recommend whether I should approve the PR, request changes or leave comments only.
 
+This is a review-only task. Do not modify Ryan's code, post comments, approve the PR, push, merge or deploy anything.
 
-
-Include today's two locally committed branches in the initial tracking baseline:
-
-- dlc0-mem0-service: feat/enable-project-docs-config, commit 9774bb2.
-- dlc0-portal: feat/project-docs-client, commit 49c2066.
-
-Both branches are local, unpushed and disabled by default.
-
-Track their future PRs, configuration dependencies and integration progress alongside Ryan's changes.
-
-Keep the tracking agent strictly read-only and independent of our implementation work.
+Return the complete review directly in the conversation. Do not create Markdown files.
