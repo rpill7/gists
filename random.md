@@ -1,48 +1,3 @@
-Let's proceed with the next Layer 2 implementation task.
-
-Before accessing any enterprise GitHub repository, locate and read the local, untracked CLAUDE.md file inside dlc0-portal. Follow its GHE access instructions. Do not commit or expose that file or any credentials.
-
-**Task 1 — Preserve existing memory service changes**
-
-Review the changes on feat/enable-project-docs-config in dlc0-mem0-service.
-
-Confirm the exact changed files, unit-test results and configuration validation results. If everything is correct, commit the changes locally.
-
-Keep the project document feature disabled. Do not push because the DEV Vault configuration, branch convention and database permissions still need confirmation.
-
-**Task 2 — Implement the portal-side project document client**
-
-Repository: dlc0-portal
-Expected base branch: main-release
-
-Create a separate local branch named feat/project-docs-client.
-
-Use the existing personal.ts implementation as a reference and build server/memory/project-docs.ts to communicate with the existing memory service project document APIs.
-
-Requirements:
-
-- Support document indexing, replacement, deletion and relevant context retrieval.
-- Use a separate project document API key.
-- Keep the feature disabled by default.
-- Reuse existing portal authentication and project access checks.
-- Ensure source and project authorization are checked before retrieval.
-- Support stable document IDs, version tracking and content hashes.
-- Handle timeouts, service failures and unauthorized requests appropriately.
-- Do not expose document content or credentials in logs.
-- Preserve existing personal memory functionality.
-
-Use synthetic project documents and simulated service responses for local tests.
-
-Based on Ryan's latest implementation, his artifact storage and approval workflow may eventually become a source for our Layer 2 indexing. Therefore, keep our client independent of the original storage location.
-
-Do not build another artifact storage system or document upload mechanism. Do not integrate directly with Ryan's unmerged PRs yet.
-
-Do not implement document generation hooks, Context Manager, token usage integration or Layer 4 as part of this task.
-
-Run the relevant tests, commit locally if successful, and report the changed files, test results and remaining blockers.
-
-Do not push, merge, deploy or create Markdown files.
-
 
 -----
 Create a reusable local coding agent named dlc0-context-tracker using the agent configuration mechanism supported by this coding environment.
@@ -116,3 +71,17 @@ I intend to invoke this agent manually approximately once every two days.
 
 Create the reusable agent locally and tell me exactly how to invoke it in future sessions. Do not commit its configuration to any repository.
 
+
+
+
+
+Include today's two locally committed branches in the initial tracking baseline:
+
+- dlc0-mem0-service: feat/enable-project-docs-config, commit 9774bb2.
+- dlc0-portal: feat/project-docs-client, commit 49c2066.
+
+Both branches are local, unpushed and disabled by default.
+
+Track their future PRs, configuration dependencies and integration progress alongside Ryan's changes.
+
+Keep the tracking agent strictly read-only and independent of our implementation work.
