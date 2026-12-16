@@ -1,29 +1,35 @@
-I have approved Ryan's DLC0 portal PR #238, and the build is passing.
+<img width="1052" height="580" alt="image" src="https://github.com/user-attachments/assets/bbdad436-83d6-4ac8-8254-9aa799d62f0a" />
 
-Ryan requested that #238 be merged first, followed by our personal memory PR #261 being rebased onto the latest main.
 
-Before accessing enterprise GitHub, locate and read the local, untracked CLAUDE.md file inside dlc0-portal and follow its GHE access instructions.
 
-**Tasks:**
+Review Raju's PR #306 in dlc0-portal, which introduces the end-to-end local development setup and is expected to merge into main shortly.
 
-1. Check whether PR #238 has merged into main.
-2. If it hasn't merged yet, stop and report its status. Do not modify #261.
-3. If it has merged, create a local backup of our existing feat/superchat-personal-memory branch and rebase it onto the latest main.
-4. Resolve conflicts while preserving both implementations, particularly in:
-   - agent-workflows.ts
-   - agent-workflow-runs.ts
-   - config.ts
-   - readChat() return structure
-5. Preserve all five previously addressed reviewer comments from commit 09c3adb.
-6. Ensure personal memory retrieval and saving continue to work alongside Ryan's project and feature context.
-7. Add regression tests covering both functionalities within the same conversation, including user isolation and disabled-feature behavior.
-8. Run the focused memory tests, full portal test suite, typecheck and lint.
-9. Confirm the resulting changes contain only our intended personal memory functionality and necessary conflict resolutions.
+Our objective is to integrate the existing dlc0-mem0-service into this local setup so we can test personal memory and project-document retrieval without depending on DEV.
 
-Do not create another PR. We will continue using the existing PR #261.
+Investigate the following:
 
-Keep the rebased changes local until I review the results. Do not force-push, merge or deploy anything.
+1. Review PR #306, CLAUDE.md, the local setup README, Docker Compose configuration, startup scripts and environment variables.
 
-Do not modify Layer 2 PRs #278 or #7 yet.
+2. Explain which services are running locally, how they communicate, how databases are initialized and how local authentication works.
 
-Report the conflicts resolved, changes made, test results and remaining deployment requirements directly in the conversation.
+3. Check whether Mem0 is already included or partially configured. If not, identify what is required to integrate our existing memory service.
+
+4. Determine whether we can reuse the local PostgreSQL instance with pgvector, including automatic schema creation and migrations.
+
+5. Review how memory-service authentication, user identity, LLM extraction and embeddings should work locally. Can we reuse Raju's existing Lumina gateway configuration or mock model setup?
+
+6. Review our existing PRs #261 and #278 in dlc0-portal and PR #7 in dlc0-mem0-service. Determine how both personal memory and project-document retrieval can be supported locally without duplicating functionality.
+
+7. Determine whether agents running inside local sandboxes can access memory if required. Review the existing MCP authentication and token-shim approach without weakening security controls or introducing new functionality.
+
+8. Identify the repositories, files and configuration changes required. Recommend the simplest approach that follows Raju's existing local development conventions.
+
+9. Explain how we can perform end-to-end testing locally, including personal memory save and recall, user isolation, persistence, project-document indexing and retrieval, and service failure scenarios.
+
+10. Identify dependencies, potential blockers and the recommended implementation sequence, considering that PR #306 is about to merge and our PRs #261 and #278 are undergoing merge reconciliation.
+
+Review the actual code before drawing conclusions. Clearly distinguish existing functionality, missing functionality and your recommendations.
+
+This is strictly a read-only investigation. Do not modify code, create branches, push, merge, deploy or create additional Markdown report files.
+
+Return your detailed findings directly in the conversation and wait for my approval before implementation.
