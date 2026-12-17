@@ -1,64 +1,140 @@
-Now that PR #278 has been pushed, I want to verify the project documents configuration and connectivity before proceeding with the next phase of shared project memory.
+Based on your previous investigation, let's proceed with preparing
+the project documents deployment configuration for DEV.
 
-Please investigate the latest remote main branches of both dlc0-portal and dlc0-mem0-service. Follow CLAUDE.md for GitHub Enterprise access and locate the repositories and relevant files yourself.
+Context:
+- Personal memory is already implemented.
+- PR #278 introduces the project documents client.
+- We completed the 12 local integration tests successfully.
+- The DEV memory service is reachable, but /project-docs currently
+  returns 404 because the feature is disabled.
+- PROJECT_DOCS_URL falls back to MEM0_URL, so we don't need a
+  separate URL when both use the same service.
+- I have already added some project document variables to Vault.
 
-This is a read-only investigation. Do not modify code, configuration, Vault values, deployments or existing branches.
+Our immediate goal is to prepare the deployment configuration so
+we can validate the project documents API independently in DEV
+before implementing automatic indexing and chat retrieval.
 
-1. Verify the URL configuration
+Please proceed with the following.
 
-- If PROJECT_DOCS_URL is not specified, does it automatically fall back to MEM0_URL?
-- Does the portal client automatically append /project-docs and the respective endpoint paths?
-- Should PROJECT_DOCS_URL contain just the base service URL or include /project-docs?
-- Show the exact code, file names and line numbers confirming this.
-- Show examples of the final resolved URLs for indexing, searching, deleting and checking document status using dummy values.
+1. Inspect the latest code
 
-2. Verify environment variables
+Follow CLAUDE.md for GitHub Enterprise access and locate the
+repositories yourself.
 
-Investigate both repositories and provide a table showing:
-- Exact environment variable names.
-- Which repository requires each variable.
-- Required versus optional.
-- Default values and fallback behaviour.
-- Whether they are already mapped through Vault, Helm or OpenShift configuration.
-- Whether PROJECT_DOCS_ENABLED controls the portal, the memory service or both.
-- Whether PROJECT_DOCS_API_KEY must match across both services and remain separate from the personal memory key.
+Fetch the latest remote branches for:
+- dlc0-portal
+- dlc0-mem0-service
 
-Do not print any actual secrets.
+Confirm whether #278 is merged into main.
 
-3. Verify the current deployment configuration
+Review any recent changes that could affect this implementation.
+Preserve all existing local work, branches and PRs.
 
-- Confirm whether #278 has actually merged into remote main.
-- Check the DEV deployment configuration in both repositories.
-- Determine whether /project-docs endpoints are available independently of the portal feature flag.
-- Identify any missing configuration or deployment changes.
-- If cluster access is available, verify the deployed configuration using read-only checks. Otherwise, distinguish what is confirmed through code from what remains unverified at runtime.
+2. Investigate the memory service branch differences
 
-4. Verify what enabling the feature actually does
+Compare dev and main in dlc0-mem0-service.
 
-- If I set PROJECT_DOCS_ENABLED=true today, what exactly happens?
-- Does anything automatically index existing or newly created documents?
-- Does chat automatically retrieve relevant document passages?
-- Identify every current caller of indexDocument, findRelevant and the other project document client functions, excluding tests.
-- Check whether any recent changes on main have already introduced this functionality.
+Explain:
+- Which project document configuration changes exist only on dev?
+- Are there application code differences as well?
+- Which branch actually deploys to DEV?
+- Why are these changes missing from main, if identifiable?
+- What is the safest way to bring the required changes into
+  alignment without including unrelated changes?
 
-5. Testing
+Do not blindly merge dev into main.
 
-We have already completed 12 live local integration checks against the real memory service, PostgreSQL, pgvector and Lumina embeddings.
+3. Prepare the portal configuration PR locally
 
-Do not repeat those tests unnecessarily.
+Use the existing personal memory Vault and OpenShift configuration
+as a reference. Follow the repository's existing conventions.
 
-If possible, perform a non-destructive connectivity and authentication check against the DEV project document service using existing authorized configuration. Do not create, modify or delete any DEV data. Do not change my current local memory mode.
+Prepare the necessary deployment mappings for:
+- PROJECT_DOCS_API_KEY
+- PROJECT_DOCS_ENABLED
 
-6. Final recommendation
+Expected portal Vault names, subject to verification:
+- adp-project-docs-api-key
+- adp-project-docs-enabled
 
-Tell me in simple terms:
-- Exactly what I need to add, remove or change in Vault for each repository.
-- Whether I even need PROJECT_DOCS_URL.
-- Whether I should set PROJECT_DOCS_ENABLED to true or false in DEV right now, and why.
-- Whether we actually need another configuration PR.
-- What remains to be tested.
-- Whether we are ready to proceed with automatic indexing of approved BRDs and PRDs and subsequent retrieval in project chat.
+Keep PROJECT_DOCS_ENABLED=false for the portal.
 
-Keep personal memory, shared project facts and project document retrieval clearly separated.
+Do not introduce PROJECT_DOCS_URL if the existing MEM0_URL
+fallback works correctly.
 
-Do not implement anything yet. I want to understand the existing behaviour and identify the exact gaps before we start another PR.
+Do not introduce unnecessary timeout, scoring or tuning variables
+when the existing defaults are sufficient.
+
+Ensure the portal can still start normally when project documents
+are disabled.
+
+Prefer DEV-specific changes where supported. Check whether
+adding mappings to shared configuration could break other
+environments if their Vault entries are missing.
+
+Do not make changes to personal memory or existing integrations.
+
+4. Prepare the memory service configuration changes separately
+
+Verify the existing DEV Vault mapping for PROJECT_DOCS_API_KEY.
+
+Verify the ConfigMap, deployment configuration and application
+code for PROJECT_DOCS_ENABLED.
+
+Prepare the minimal DEV-only change required to enable the
+project document endpoints locally on a separate branch.
+
+Do not deploy or activate it yet.
+
+Confirm exactly what database permissions are required to create
+and operate project_doc_chunks and project_doc_versions.
+
+Provide read-only SQL queries that I can use to verify the
+database permissions and existing tables.
+
+Do not modify the database or grant permissions.
+
+5. Validate the proposed changes
+
+- Run the relevant configuration and application tests.
+- Validate the deployment manifests using the repository's
+  existing tooling.
+- Verify that disabled mode preserves existing behaviour.
+- Confirm that personal memory is unaffected.
+- Check that no secrets are committed or printed.
+- Verify that other deployment environments are unaffected.
+- Identify any startup failures that could occur from missing
+  Vault entries.
+
+6. Deliverables
+
+Give me:
+- A simple summary of what you changed and why.
+- The exact files changed in each repository.
+- The exact Vault paths and variable names I need to verify,
+  separated by repository.
+- Which variables need matching values across repositories.
+- Which variables belong in ConfigMap versus Vault.
+- The database permissions I need to confirm.
+- The proposed PR title and description for each repository.
+- The recommended deployment order.
+- A short DEV testing plan using synthetic documents once the
+  backend is enabled.
+- Any blockers or decisions you need from me.
+
+Important boundaries:
+- Create separate, clean local branches for this work.
+- Do not include changes in any existing PR.
+- Do not push, open PRs, deploy, modify Vault or change live
+  configurations.
+- Do not implement automatic indexing, retrieval, deletion hooks,
+  personas or Context Manager yet.
+- Do not modify Jira or Confluence integrations.
+- Do not change my existing local memory setup.
+
+If a configuration change is already present, reuse it and avoid
+duplicating it.
+
+I want to review the proposed changes and understand the
+deployment dependencies before we push anything.
