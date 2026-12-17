@@ -1,58 +1,66 @@
-Prepare the dev branch variant locally as well, but do not
-push or deploy anything yet.
+Before we proceed with any deployment or PR, I have been informed
+that the LLM gateway URL may have changed recently. There may
+also have been additional pushes to dlc0-mem0-service and
+dlc0-portal since your last investigation.
 
-Before we proceed with the three proposed PRs, I want to
-simplify the deployment strategy and avoid unnecessary PRs.
+Please perform a fresh, read-only investigation.
 
-1. Investigate which dlc0-mem0-service deployment the DEV
-   portal actually connects to.
+1. Fetch the latest remote main and dev branches of both
+   repositories using the instructions in CLAUDE.md.
 
-   Trace the deployment pipelines, service names, OpenShift
-   routes, image tags and branch-specific deployment naming.
+2. Review recent commits and merged PRs since your previous
+   investigation, particularly anything related to:
+   - Lumina / LLM gateway URLs
+   - Embedding endpoints and models
+   - Authentication and API keys
+   - Memory service configuration
+   - Vault and OpenShift configuration
+   - Project documents
+   - Personal memory
+   - Deployment pipelines
 
-   Determine whether main and dev deploy separate instances
-   or overwrite the same instance.
+3. Trace exactly how the memory service resolves its gateway
+   configuration for both LLM calls and embedding calls.
 
-   If you cannot confirm this from code, tell me exactly
-   what non-sensitive information you need from me.
+   Investigate AGENTGATEWAY_BASE_URL,
+   AGENTGATEWAY_BASE_PREFIX_URL and any other relevant settings.
 
-2. Prepare the minimal dev-based change to enable project
-   documents in DEV, reusing the existing configuration
-   and Vault mapping.
+   Tell me which values come from Vault, ConfigMap, deployment
+   configuration or application defaults.
 
-3. For the portal, investigate moving PROJECT_DOCS_ENABLED
-   into ConfigMap with a default of false, keeping only
-   PROJECT_DOCS_API_KEY in Vault.
+4. Determine whether the gateway URL change has already been
+   incorporated into either branch and whether I need to update
+   anything manually in Vault.
 
-   Follow existing repository conventions and explain any
-   trade-offs before changing the prepared approach.
+   Check whether personal memory and project documents use
+   the same gateway configuration and whether either could
+   be affected by the change.
 
-4. Investigate whether we can avoid duplicating the entire
-   base secret mapping in the service's DEV overlay.
+5. Revalidate your previously prepared local branches against
+   the latest remote code.
 
-   Avoid introducing configuration that will become
-   difficult to maintain.
+   Confirm whether the one-line DEV flag change is still
+   sufficient and whether any of the prepared PRs have become
+   unnecessary or require changes.
 
-5. Confirm whether all three proposed PRs are necessary,
-   or whether we can simplify this based on the actual
-   deployment strategy.
+6. Reconfirm which deployment the DEV portal is expected to
+   connect to and what information you still need from me
+   to establish that conclusively.
 
-6. Prepare a small, reusable DEV integration test script
-   for the project documents API using synthetic data.
+7. Give me a final checklist separated into:
+   - Changes already made by other developers.
+   - Changes I need to make manually in Vault.
+   - Changes required in the memory service repository.
+   - Changes required in the portal repository.
+   - Database permissions that need verification.
+   - Tests we should run before and after deployment.
 
-   It should read credentials from environment variables,
-   never print secrets, use a unique test project, and
-   clean up only its own test data.
+Do not push, merge, deploy, modify Vault, change database
+permissions or modify any existing local branches.
 
-   Do not execute it against DEV yet.
+Do not print secrets.
 
-I will independently verify the Vault entries and database
-permissions.
+Keep the existing local memory setup untouched.
 
-Do not push, deploy, merge, modify Vault or change any
-database permissions.
-
-Do not start automatic indexing or chat retrieval yet.
-
-Give me your final recommended minimum set of PRs and
-their deployment order.
+I want to verify that we are working against the latest
+architecture before proceeding.
