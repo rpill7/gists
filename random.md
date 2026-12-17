@@ -1,124 +1,64 @@
-We have a new development that needs to be included in
-our Layer 2 shared project knowledge architecture.
+Now that PR #278 has been pushed, I want to verify the project documents configuration and connectivity before proceeding with the next phase of shared project memory.
 
-The team mentioned that Jira and Confluence integrations
-may have already been merged into main.
+Please investigate the latest remote main branches of both dlc0-portal and dlc0-mem0-service. Follow CLAUDE.md for GitHub Enterprise access and locate the repositories and relevant files yourself.
 
-Before proceeding with the follow-up implementation for
-PR #278, investigate this thoroughly.
+This is a read-only investigation. Do not modify code, configuration, Vault values, deployments or existing branches.
 
-Follow CLAUDE.md and fetch the latest remote branches
-across all relevant DLC0 repositories.
+1. Verify the URL configuration
 
-This is a read-only investigation.
+- If PROJECT_DOCS_URL is not specified, does it automatically fall back to MEM0_URL?
+- Does the portal client automatically append /project-docs and the respective endpoint paths?
+- Should PROJECT_DOCS_URL contain just the base service URL or include /project-docs?
+- Show the exact code, file names and line numbers confirming this.
+- Show examples of the final resolved URLs for indexing, searching, deleting and checking document status using dummy values.
 
-1. Identify the Jira and Confluence integrations.
+2. Verify environment variables
 
-- Which repositories contain them?
-- Which PRs introduced them?
-- Are they merged into main?
-- Are they enabled by default?
-- Are they implemented through MCP, direct APIs,
-  portal clients or another service?
-- Do they support both Enterprise and Capital Markets/QTS
-  instances?
-- Are they read-only or do they support writes?
+Investigate both repositories and provide a table showing:
+- Exact environment variable names.
+- Which repository requires each variable.
+- Required versus optional.
+- Default values and fallback behaviour.
+- Whether they are already mapped through Vault, Helm or OpenShift configuration.
+- Whether PROJECT_DOCS_ENABLED controls the portal, the memory service or both.
+- Whether PROJECT_DOCS_API_KEY must match across both services and remain separate from the personal memory key.
 
-2. Trace the complete data flow.
+Do not print any actual secrets.
 
-For one Jira issue and one Confluence page, establish:
+3. Verify the current deployment configuration
 
-- How a user connects or selects a source.
-- How the source is associated with a project.
-- How authentication and permissions are handled.
-- Whether content is fetched live or persisted.
-- Where the original content and metadata are stored.
-- Whether content is cached, indexed or embedded.
-- Whether content reaches the agent, sandbox or prompt.
-- Whether retrieval is automatic or initiated by a tool call.
-- How much content is passed into the model.
+- Confirm whether #278 has actually merged into remote main.
+- Check the DEV deployment configuration in both repositories.
+- Determine whether /project-docs endpoints are available independently of the portal feature flag.
+- Identify any missing configuration or deployment changes.
+- If cluster access is available, verify the deployed configuration using read-only checks. Otherwise, distinguish what is confirmed through code from what remains unverified at runtime.
 
-3. Examine the relationship with our existing architecture.
+4. Verify what enabling the feature actually does
 
-Compare these integrations against:
+- If I set PROJECT_DOCS_ENABLED=true today, what exactly happens?
+- Does anything automatically index existing or newly created documents?
+- Does chat automatically retrieve relevant document passages?
+- Identify every current caller of indexDocument, findRelevant and the other project document client functions, excluding tests.
+- Check whether any recent changes on main have already introduced this functionality.
 
-- Portal project_sources.
-- Portal project_docs.
-- Jay's shared project memory.
-- Our /project-docs service and PR #278.
-- Ryan's Understand and Context Engine.
-- Existing MCP and egress integrations.
-- Upcoming persona functionality.
-- Our planned Context Manager.
+5. Testing
 
-Identify any duplication, overlap or missing integration.
+We have already completed 12 live local integration checks against the real memory service, PostgreSQL, pgvector and Lumina embeddings.
 
-4. Investigate search capabilities.
+Do not repeat those tests unnecessarily.
 
-- Is keyword or semantic search already available?
-- Can the platform retrieve individual passages?
-- Does it retrieve entire pages and tickets?
-- Are there existing token or character limits?
-- Does any existing implementation call /project-docs?
-- Would indexing through our existing service provide
-  additional value?
+If possible, perform a non-destructive connectivity and authentication check against the DEV project document service using existing authorized configuration. Do not create, modify or delete any DEV data. Do not change my current local memory mode.
 
-5. Investigate authorization and data protection.
+6. Final recommendation
 
-Consider two users belonging to the same AI-DLC project
-but having different Jira or Confluence permissions.
+Tell me in simple terms:
+- Exactly what I need to add, remove or change in Vault for each repository.
+- Whether I even need PROJECT_DOCS_URL.
+- Whether I should set PROJECT_DOCS_ENABLED to true or false in DEV right now, and why.
+- Whether we actually need another configuration PR.
+- What remains to be tested.
+- Whether we are ready to proceed with automatic indexing of approved BRDs and PRDs and subsequent retrieval in project chat.
 
-Determine whether one user's restricted content could
-become accessible to another through shared context,
-cached results or indexed documents.
+Keep personal memory, shared project facts and project document retrieval clearly separated.
 
-Investigate permission changes, deletions, restricted pages,
-issue security, classification and DLP requirements.
-
-Project membership must not automatically grant access
-to restricted external content.
-
-6. Evaluate integration options.
-
-Compare:
-
-A. Existing live retrieval through the current connectors.
-B. Indexing approved content through our project-docs API.
-C. A hybrid approach combining live retrieval and indexing.
-
-Evaluate freshness, latency, cost, access enforcement,
-maintenance and retrieval quality.
-
-Recommend the simplest appropriate approach for each source.
-Do not assume every source needs to be indexed.
-
-7. Recommend our updated Layer 2 implementation plan.
-
-Include:
-
-- Approved BRDs and PRDs.
-- Uploaded project documents.
-- Project notes.
-- Jira issues and acceptance criteria.
-- Confluence pages.
-- Shared project facts.
-- Persona-aware retrieval.
-- Future Context Manager integration.
-
-Explain whether PR #278 needs any changes before merging
-or whether these integrations should be separate PRs.
-
-Deliver:
-
-- Current architecture diagram.
-- Proposed architecture diagram.
-- Source-by-source comparison table.
-- Exact code references and relevant PR numbers.
-- Existing functionality versus missing functionality.
-- Recommended implementation sequence.
-- Questions for the developers who built these integrations.
-
-Clearly distinguish confirmed code, runtime-tested behavior,
-proposed functionality and unverified deployment details.
-
-Do not modify code, commit, push, merge or deploy anything.
+Do not implement anything yet. I want to understand the existing behaviour and identify the exact gaps before we start another PR.
