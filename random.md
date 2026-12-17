@@ -1,37 +1,77 @@
-The local validation results look good. Let's move toward PR readiness
-without repeating the previous investigations.
+I have reviewed the implementation and testing results.
 
-1. Prepare PR A for dlc0-mem0-service using the existing
-   feat/project-docs-dev-flag branch, pending confirmation of the
-   deployed portal's Mem0 hostname.
+Let's move forward with the PRs. I want both dlc0-mem0-service
+and dlc0-portal changes to target main.
 
-2. Rebase the portal automatic indexing branch on the latest main.
-   Preserve all existing functionality and rerun relevant checks.
+We have already verified the Vault variables and database
+permissions. Do not repeat the previous investigations unless
+something has changed.
 
-3. Prepare the Layer 2 GitHub issue description and PR descriptions
-   for PR A and PR B, including testing evidence and known limitations.
+STEP 1 — dlc0-mem0-service
 
-4. Keep PR C separate and disabled by default.
+- Fetch the latest main.
+- Create a clean branch based on the latest main.
+- Incorporate the existing project documents configuration
+  changes that are currently available on dev but missing
+  from main.
+- Reuse the previously prepared main-based branches where
+  appropriate.
+- Do not merge the entire dev branch into main.
+- Enable PROJECT_DOCS_ENABLED=true in DEV only.
+- Keep all other environments disabled.
+- Ensure the API key mapping is limited to DEV and does not
+  introduce missing Vault dependencies elsewhere.
+- Check the latest status of gateway PR #16. Avoid duplicating
+  or conflicting with its changes.
+- Preserve existing personal memory functionality.
+- Validate the configuration and rerun relevant tests.
+- Create or reuse the Layer 2 tracking issue.
+- Push the branch and create a PR against main.
+- Do not merge or deploy it.
 
-5. On a separate local branch, implement the recommended automatic
-   recovery job using the existing scheduler and database locking.
-   Ensure it handles missed indexing, outdated versions, service
-   outages and sensitive document removal.
+Clearly identify which DEV service instance this PR will update
+and whether the deployed portal points to it. If you cannot
+confirm the portal hostname, flag that as a deployment dependency.
 
-6. Propose a reliable solution for failed project deletion cleanup.
-   Explain any database changes required before implementing them.
+STEP 2 — dlc0-portal
 
-7. Track DLP, document classification, confidential uploads and
-   stronger credential detection as separate follow-up requirements.
+- Fetch the latest main.
+- Combine the existing automatic indexing branch and recovery
+  job branch into one clean feature branch if they can be
+  reviewed together without unrelated changes.
+- Preserve the existing PR #278 client implementation.
+- Include approved BRD and PRD indexing, version replacement,
+  project isolation, credential screening, project deletion
+  cleanup and automatic recovery.
+- Keep PROJECT_DOCS_ENABLED=false by default.
+- Preserve personal memory and existing shared project notes.
+- Run relevant tests, build, lint and type checking.
+- Push and create a PR against main.
+- Document the previously confirmed baseline test failures.
+- Do not merge or deploy it.
 
-8. Prepare the implementation plan for project chat retrieval using
-   the existing #278 client, including project access checks,
-   current approved versions, source references and context limits.
+STEP 3 — Portal deployment configuration
 
-Do not modify my existing local environment, Vault, shared databases
-or deployments. Use synthetic data only.
+Keep the existing ConfigMap configuration branch separate
+and prepared locally for now.
 
-Do not push or open PRs yet. Give me the final PR-ready summary,
-branch names, issue descriptions and exact deployment sequence.
+STEP 4 — Follow-up work
 
-Keep the response concise and focus on execution.
+Track the following separately:
+
+- Reliable retry for failed project deletion cleanup.
+- DLP and document classification.
+- Confidential document uploads.
+- Stronger credential detection.
+- User-uploaded document indexing.
+- Project chat retrieval with source references.
+
+Do not implement these additional features in the current PRs.
+
+Do not change Vault, shared databases, running deployments
+or my existing local environment.
+
+Return the PR links, changed files, test results, deployment
+order and any genuine blockers.
+
+Keep the response concise.
