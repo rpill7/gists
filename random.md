@@ -1,77 +1,79 @@
-I have reviewed the implementation and testing results.
+Continue the independent Context Manager architecture review.
 
-Let's move forward with the PRs. I want both dlc0-mem0-service
-and dlc0-portal changes to target main.
+We have confirmed that Understand exposes commit,
+analyzed_at and stale fields, but the per-repository
+stale() implementation currently returns "no".
 
-We have already verified the Vault variables and database
-permissions. Do not repeat the previous investigations unless
-something has changed.
+I need a deeper investigation of the following areas.
 
-STEP 1 — dlc0-mem0-service
+1. Understand refresh
 
-- Fetch the latest main.
-- Create a clean branch based on the latest main.
-- Incorporate the existing project documents configuration
-  changes that are currently available on dev but missing
-  from main.
-- Reuse the previously prepared main-based branches where
-  appropriate.
-- Do not merge the entire dev branch into main.
-- Enable PROJECT_DOCS_ENABLED=true in DEV only.
-- Keep all other environments disabled.
-- Ensure the API key mapping is limited to DEV and does not
-  introduce missing Vault dependencies elsewhere.
-- Check the latest status of gateway PR #16. Avoid duplicating
-  or conflicting with its changes.
-- Preserve existing personal memory functionality.
-- Validate the configuration and rerun relevant tests.
-- Create or reuse the Layer 2 tracking issue.
-- Push the branch and create a PR against main.
-- Do not merge or deploy it.
+- Review all relevant repositories, latest main and
+  outstanding PRs for refresh-related functionality.
+- Trace the complete flow from the UI refresh button
+  through to the Context Engine and analysis workflow.
+- Determine whether refresh reprocesses the entire
+  repository or only changed files.
+- Identify whether individual repositories within a
+  five-repository project can be refreshed independently.
+- Explain what happens to dependencies, entity graphs,
+  onboarding guides, wiki and project summaries.
+- Check what happens when files are deleted, renamed,
+  repositories are moved or branches change.
+- Identify any existing automatic refresh mechanisms.
 
-Clearly identify which DEV service instance this PR will update
-and whether the deployed portal points to it. If you cannot
-confirm the portal hostname, flag that as a deployment dependency.
+2. Context Manager integration
 
-STEP 2 — dlc0-portal
+- Identify the exact integration points where we can
+  consume Understand results.
+- Determine whether the Context Engine should own
+  freshness detection and expose it to all consumers.
+- Evaluate supporting current, outdated, unknown and
+  analysis-in-progress states.
+- Explain how we should prevent agents from relying on
+  outdated information for critical tasks.
 
-- Fetch the latest main.
-- Combine the existing automatic indexing branch and recovery
-  job branch into one clean feature branch if they can be
-  reviewed together without unrelated changes.
-- Preserve the existing PR #278 client implementation.
-- Include approved BRD and PRD indexing, version replacement,
-  project isolation, credential screening, project deletion
-  cleanup and automatic recovery.
-- Keep PROJECT_DOCS_ENABLED=false by default.
-- Preserve personal memory and existing shared project notes.
-- Run relevant tests, build, lint and type checking.
-- Push and create a PR against main.
-- Document the previously confirmed baseline test failures.
-- Do not merge or deploy it.
+3. Existing context consumption
 
-STEP 3 — Portal deployment configuration
+- Identify every place where information is assembled
+  and passed to an LLM.
+- Establish the actual model context limits, configured
+  limits and application-level restrictions.
+- Identify existing summarization, compression,
+  truncation and conversation history mechanisms.
+- Explain what happens when the available context
+  window is exhausted.
+- Identify what is silently discarded today.
 
-Keep the existing ConfigMap configuration branch separate
-and prepared locally for now.
+4. Project document ownership
 
-STEP 4 — Follow-up work
+- Compare Ryan's artifact store with our Mem0 Layer 2
+  implementation.
+- Identify overlapping functionality and duplicated data.
+- Recommend the authoritative source for documents,
+  approvals, versions and permissions.
+- Explain how our semantic search should consume them.
 
-Track the following separately:
+5. January prototype capability — separate quick check
 
-- Reliable retry for failed project deletion cleanup.
-- DLP and document classification.
-- Confidential document uploads.
-- Stronger credential detection.
-- User-uploaded document indexing.
-- Project chat retrieval with source references.
+- Verify whether the platform currently generates HTML
+  prototypes.
+- Can users open, interact with, navigate and approve
+  generated prototypes?
+- Does this work independently of Figma and Design Studio?
+- Distinguish implemented functionality from placeholders.
 
-Do not implement these additional features in the current PRs.
+Provide:
 
-Do not change Vault, shared databases, running deployments
-or my existing local environment.
+- Evidence with repository, file and line references.
+- Current versus proposed architecture.
+- A concise gap list for Ryan and Jay.
+- Recommended ownership boundaries.
+- What we should build, reuse or avoid duplicating.
+- A practical DEV/UAT testing plan for the next two days.
 
-Return the PR links, changed files, test results, deployment
-order and any genuine blockers.
+Do not implement anything yet. No PRs, deployments,
+configuration changes or shared database changes.
 
-Keep the response concise.
+Keep the findings concise and distinguish verified
+functionality from assumptions.
