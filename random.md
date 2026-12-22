@@ -1,117 +1,61 @@
-The implementation approach looks reasonable. I agree
-with the optional memory_mode field and maintaining
-backward compatibility.
+Before opening the two PRs for the duplicate memory fix,
+I want to clarify our intended personal memory design
+and verify what already exists.
 
-Before opening either PR, complete the following
-validation.
+Our intended design:
 
-1. AGENT-WORKFLOWS TESTING
+1. Platform-level control through MUSE_MEMORY_ENABLED.
+   This is the master switch and always takes precedence.
 
-Run the Python tests using the prepared environment.
+2. Individual user-level personal memory preference,
+   defaulting to true for users without an existing
+   preference. Preserve existing user opt-outs.
 
-Run the full relevant test suite, including the four
-new tests.
+3. Backend support for individual preferences is sufficient
+   for now. We can expose a UI toggle later. Do not build
+   any new UI at this stage.
 
-Verify that the new tests fail without the change
-and pass when the change is restored.
+4. When personal memory is disabled, no personal memory
+   should be retrieved or saved, including background
+   operations and agent-initiated memory tools.
+   Previously stored memories should remain intact.
 
-Update the README test counts if required.
+5. Personal memory controls must remain independent of
+   shared project notes, Layer 2 project documents and
+   Layer 3 Understand.
 
-2. SHARED PROJECT IDENTITY
+Please investigate the following:
 
-Explicitly verify this scenario:
+- What controls already exist on main and in our current
+  local changes?
+- Is there already a user-facing memory toggle?
+- Are individual preferences persisted across sessions?
+- Does disabling personal memory affect shared project
+  notes or project document retrieval?
+- Do SuperChat, project chat, agent-workflows, executor
+  and Pi agent tools consistently honour these settings?
+- What happens when an agent is invoked directly without
+  going through the portal?
+- Does the current memory_mode implementation support
+  our intended design and future Context Manager?
 
-- User A creates a project.
-- User B joins that project.
-- User B starts a chat or coding-agent execution.
+Provide a simple table showing each control, default value,
+scope, actual behaviour, gaps and recommended changes.
 
-Confirm that User B receives only User B's private
-personal memories and authorized shared project
-knowledge.
+For the existing duplicate memory fix:
 
-User A's personal memory must never be retrieved
-merely because User A owns the project.
+- Preserve the current local changes and tests.
+- Confirm whether the two existing changes are ready for
+  PR review independently of the remaining gaps.
+- Identify any changes required before opening the PRs.
+- Keep the Pi agent memory enforcement and any additional
+  work separate unless essential to correctness.
+- Confirm deployment order and rollback requirements.
 
-Confirm what <owner> represents in every execution path.
+This is a read-only investigation for now.
+Do not change code, push, open PRs, merge, deploy, modify
+Vault or change feature flags.
 
-Add explicit regression tests where missing.
-
-3. MEMORY-OFF BEHAVIOR
-
-Verify that disabling personal memory prevents:
-
-- Automatic personal memory retrieval.
-- Automatic personal memory saving.
-- Background personal memory writes.
-- Personal memory retrieval during resumed runs.
-
-Check that the new field is determined from trusted
-server-side settings.
-
-Verify that direct callers cannot override an
-applicable disabled-memory setting.
-
-4. PI AGENT MEMORY TOOLS
-
-You mentioned that memory_search and memory_add
-still ignore the portal memory switch.
-
-Investigate this separately.
-
-Explain:
-- How these tools are exposed.
-- Whether they can read or write personal memory
-  when the user has disabled it.
-- Which repository should enforce this setting.
-- The smallest safe fix.
-- Whether this requires a separate PR.
-
-Do not expand the current implementation into
-additional repositories without reporting back.
-
-5. MEMORY AVAILABILITY
-
-Confirm that internally we can distinguish between:
-
-- Successfully retrieved memory.
-- No relevant memories found.
-- Memory service unavailable.
-- Memory disabled.
-- Memory omitted due to insufficient context space.
-
-Avoid duplicate retrieval in all cases.
-
-Do not introduce unnecessary API changes.
-
-6. END-TO-END VALIDATION
-
-Using synthetic data and local services or suitable
-test doubles, verify the complete path from the portal
-through agent-workflows to the final model request.
-
-Prove that a unique personal memory appears exactly
-once in the assembled request.
-
-Test normal chat, project chat, direct agent execution,
-resumed sessions and memory disabled.
-
-Do not log actual personal memory contents.
-
-7. DEPLOYMENT COMPATIBILITY
-
-Confirm compatibility across these combinations:
-
-- Old portal + old agent-workflows.
-- Old portal + new agent-workflows.
-- New portal + new agent-workflows.
-- New portal + old agent-workflows.
-
-Document the deployment and rollback sequence.
-
-Keep Layer 2 unchanged.
-
-Do not push, open PRs, merge or deploy yet.
-
-Provide the final test results, remaining concerns
-and your recommendation on whether these two
-changes are ready for PR review.
+Separate verified findings from assumptions.
+Avoid duplicate implementations and unnecessary redesign.
+Keep the response concise and focused on Layer 1.
