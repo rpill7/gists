@@ -1,61 +1,56 @@
-Before opening the two PRs for the duplicate memory fix,
-I want to clarify our intended personal memory design
-and verify what already exists.
+Yes, proceed with opening the two existing PRs as
+they are, against main.
 
-Our intended design:
+1. Open agent-workflows first.
+2. Open the portal PR as a dependent draft PR.
+3. Document the deployment order, rollback order,
+   test results, known limitations and memory_mode
+   behaviour.
+4. Do not merge or deploy anything.
+5. Share both PR links and CI results.
 
-1. Platform-level control through MUSE_MEMORY_ENABLED.
-   This is the master switch and always takes precedence.
+Separately, prepare an implementation plan for the
+remaining Layer 1 work.
 
-2. Individual user-level personal memory preference,
-   defaulting to true for users without an existing
-   preference. Preserve existing user opt-outs.
+Our agreed design:
 
-3. Backend support for individual preferences is sufficient
-   for now. We can expose a UI toggle later. Do not build
-   any new UI at this stage.
+- Keep MUSE_MEMORY_ENABLED as the portal's master
+  memory switch.
+- Reuse the existing Memory page and controls.
+  No new UI or UI redesign.
+- Persist the individual personal memory preference
+  against the signed-in user's account in PostgreSQL.
+- Default to enabled when no preference exists.
+- Preserve existing user opt-outs.
+- Ensure the existing UI can update the persisted
+  preference, including when a user re-enables memory.
+- Ensure a user's preference follows them across
+  browsers, devices and sessions.
+- Personal memory OFF must prevent all personal
+  memory reads and writes, including personal
+  chat-related and project-tagged notes.
+- Preserve authorized shared project notes independently
+  of the individual personal memory preference.
+- Leave Layer 2 project documents and Layer 3
+  Understand unchanged.
+- Preserve previously stored memories.
 
-4. When personal memory is disabled, no personal memory
-   should be retrieved or saved, including background
-   operations and agent-initiated memory tools.
-   Previously stored memories should remain intact.
+Also prepare a separate implementation plan for
+enforcing memory-off in the executor and Pi agent
+tools, including direct and resumed agent runs.
 
-5. Personal memory controls must remain independent of
-   shared project notes, Layer 2 project documents and
-   Layer 3 Understand.
+Identify how direct agent calls can respect a user's
+persisted preference without trusting the caller to
+declare it.
 
-Please investigate the following:
+Reuse memory_mode wherever appropriate and avoid
+introducing duplicate controls.
 
-- What controls already exist on main and in our current
-  local changes?
-- Is there already a user-facing memory toggle?
-- Are individual preferences persisted across sessions?
-- Does disabling personal memory affect shared project
-  notes or project document retrieval?
-- Do SuperChat, project chat, agent-workflows, executor
-  and Pi agent tools consistently honour these settings?
-- What happens when an agent is invoked directly without
-  going through the portal?
-- Does the current memory_mode implementation support
-  our intended design and future Context Manager?
+For these additional changes, provide the proposed
+database changes, affected repositories, test cases,
+dependencies and recommended PR sequence.
 
-Provide a simple table showing each control, default value,
-scope, actual behaviour, gaps and recommended changes.
+Do not implement the additional changes or modify
+the database yet. Present the plan for review first.
 
-For the existing duplicate memory fix:
-
-- Preserve the current local changes and tests.
-- Confirm whether the two existing changes are ready for
-  PR review independently of the remaining gaps.
-- Identify any changes required before opening the PRs.
-- Keep the Pi agent memory enforcement and any additional
-  work separate unless essential to correctness.
-- Confirm deployment order and rollback requirements.
-
-This is a read-only investigation for now.
-Do not change code, push, open PRs, merge, deploy, modify
-Vault or change feature flags.
-
-Separate verified findings from assumptions.
-Avoid duplicate implementations and unnecessary redesign.
-Keep the response concise and focused on Layer 1.
+Keep everything focused on Layer 1.
