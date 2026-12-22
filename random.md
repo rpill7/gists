@@ -1,166 +1,100 @@
-We have completed the Lyra Enhance architecture review
-at commit a8f14d0 on feature/lyra-foundation.
+Continue the Layer 3 investigation using the previous findings.
 
-We now understand that Enhance primarily generates
-specifications, plans and tasks, and currently retrieves
-Understand data directly from the database through
-codebase_context() and build_ctx().
+This is a focused validation exercise. Do not repeat the entire
+previous audit.
 
-I need a dedicated, read-only investigation of Layer 3,
-Understand, MCP and the Context Manager integration.
+Keep this read-only. Do not change code, push commits, close PRs,
+merge anything, deploy anything or modify existing databases.
 
-Do not implement anything, push code, create PRs,
-merge, deploy or change configuration.
+1. Review the remaining architecture and implementation material.
 
-1. SANDEEP'S LYRA UNDERSTAND IMPLEMENTATION
+- dlc0-home-adp EP-005 specifications.
+- dlc0-orchestrator PR #25.
+- Relevant PRs #347 and #24 concerning caller identity and
+  authentication.
+- Any newer related PRs across the context engine, portal,
+  agent-workflows and executor.
 
-Review the latest remote version of Lyra, including
-feature/lyra-foundation and relevant branches.
+Determine whether any of these change our previous conclusions.
 
-Trace:
+2. Validate Ryan's Context Engine.
 
-- How Understand is triggered.
-- How repositories are accessed and analysed.
-- How files, functions, classes and relationships
-  are extracted.
-- How the code graph is generated and stored.
-- How cross-repository dependencies are identified.
-- How incremental updates and freshness are handled.
-- What Understand exposes through APIs and MCP.
-- How Enhance, Secure and Workspace consume it.
+Determine which capabilities actually work and which are only
+present in code.
 
-2. OUR EXISTING LYRA WORK
+Use the approved corporate Python package installation approach
+that worked previously with uv and native TLS.
 
-Review the actual contents and current status of:
+Run existing local tests where possible using isolated test
+resources. Do not bypass corporate authentication or access
+restrictions.
 
-- PR #55 — project documents and precedent retrieval.
-- PR #56 — Context Manager.
-- PR #58 — Understand MCP.
-
-Confirm the exact repositories, branches, latest commits,
-merge status, tests and deployment status.
-
-For the Understand MCP, investigate these tools:
-
-- list_projects
-- overview
-- search
-- relationships
-- impact
-
-For each tool, determine whether it performs real
-analysis, queries an existing graph, retrieves stored
-information or returns a placeholder.
-
-Identify every existing consumer of these tools.
-
-3. RYAN'S DLC0 IMPLEMENTATION
-
-Review the latest corporate GitHub versions of:
-
-- dlc0-portal
-- dlc0-context-engine
-- dlc0-mcp-git
-- dlc0-orchestrator
-- dlc0-agent-workflows
-- dlc0-executor
-- Any additional relevant Understand or MCP repositories.
-
-The earlier Enhance investigation did not examine
-several of these repositories.
-
-Where authorized, obtain fresh read-only checkouts
-if they are missing locally.
-
-Do not rely on outdated local branches.
-
-4. COMPARE ALL THREE IMPLEMENTATIONS
-
-Create a detailed comparison between:
-
-A. Sandeep's original Lyra Understand.
-B. Our Lyra Understand MCP and Context Manager.
-C. Ryan's DLC0 Context Engine and code tools.
-
-Compare:
-
-- Repository analysis.
-- Code graph storage.
+Verify:
 - Code search.
-- Upstream and downstream relationships.
+- Code overview.
 - Impact analysis.
-- Cross-repository dependencies.
-- Repository freshness.
-- Commit SHA and branch handling.
-- MCP tools and APIs.
-- Project permissions and user isolation.
-- Context Manager integration.
-- Actual agent consumption.
+- Upstream and downstream dependencies.
+- Cross-repository relationships.
+- Branch and commit handling.
+- User and project access restrictions.
+- Whether vector search is actually used.
 
-Identify duplicate capabilities and recommend what
-to retain, reuse, extend or retire.
+3. Trace one practical example.
 
-5. APACHE AGE
+Use adding multifactor authentication to an existing application.
 
-We discussed evaluating Apache AGE in today's Scrum.
-
-Determine how graphs are currently represented and
-queried across the existing implementations.
-
-Identify whether Apache AGE would provide measurable
-benefits for Understand and impact analysis.
-
-Explain what can already be achieved with the existing
-PostgreSQL implementation.
-
-Propose a small non-production evaluation with
-representative queries and measurable success criteria.
-
-Do not introduce a graph database or change the
-existing database.
-
-6. ENHANCE INTEGRATION
-
-Using an example such as adding multifactor
-authentication to an existing application, trace how
-the system would identify:
-
+Show exactly how we would retrieve:
 - Existing authentication implementation.
 - Affected files and services.
-- Upstream and downstream dependencies.
-- Applicable project requirements.
-- Approved constitution and enterprise standards.
-- Relevant security findings.
-- Whether the analysis reflects the latest code.
+- Related project requirements.
+- Applicable project constitution.
+- Available security findings.
 
-Show what works today and what remains missing.
+Clearly distinguish actual results from hypothetical examples.
 
-Explain how the Context Manager should supply this
-information to Enhance through build_ctx() or an
-equivalent DLC0 integration point.
+4. Review our Context Manager PR #56.
 
-7. DELIVERABLES
+Determine how much can be reused in DLC0.
 
-Provide:
+Compare these approaches:
+- Expose the existing Python Context Manager as a shared service.
+- Host the existing logic within an appropriate existing Python
+  service.
+- Port the logic to the TypeScript portal.
 
-- Executive summary in simple language.
-- Current architecture diagram.
-- Recommended target architecture diagram.
-- Capability comparison matrix.
-- Exact repository, file and line references.
-- Current PR and deployment status.
-- Gaps for Ryan, Sandeep and our team.
-- Recommended ownership boundaries.
-- January priorities versus future enhancements.
+Consider existing infrastructure, deployment requirements,
+authentication, latency, maintainability and reuse across agents.
 
-Separate findings verified directly in code,
-findings verified by running existing tests,
-reported findings, assumptions and recommendations.
+Recommend the smallest practical approach for January.
 
-Do not claim a capability is working end to end
-unless that path was actually tested.
+5. Review our Understand MCP PR #58.
 
-Focus on Layer 3 and its integration with Layers 1,
-2 and the Context Manager.
+Before recommending retirement, identify any functionality,
+permissions, search quality or capabilities that Ryan's engine
+does not provide.
 
-Keep Layer 4 as a future consideration.
+Recommend whether to retain, adapt, park or retire it.
+Do not change its status.
+
+6. Identify the minimum integration needed to demonstrate:
+
+Layer 2 project document retrieval
++ Layer 3 code understanding
++ applicable constitution
++ Context Manager
++ Enhance planning.
+
+Exclude personal memory from shared specifications and plans.
+
+7. Provide the following deliverables:
+
+- Verified findings with repository and file references.
+- Tests actually executed and their results.
+- Remaining assumptions and blockers.
+- Recommended ownership between Ryan, Sandeep and our team.
+- Minimum January implementation plan.
+- Proposed PR sequence with dependencies.
+- Questions requiring discussion with Ryan and Sandeep.
+
+Do not implement anything yet.
+Avoid duplicate implementations and unnecessary redesign.
