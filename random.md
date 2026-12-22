@@ -1,100 +1,143 @@
-Continue the Layer 3 investigation using the previous findings.
+I want to clarify our architectural direction before we proceed
+with any implementation.
 
-This is a focused validation exercise. Do not repeat the entire
-previous audit.
+Do not assume that Ryan's Context Engine is the preferred or
+correct implementation simply because it exists in DLC0.
 
-Keep this read-only. Do not change code, push commits, close PRs,
-merge anything, deploy anything or modify existing databases.
+Similarly, do not assume our implementation or Sandeep's existing
+code is automatically correct.
 
-1. Review the remaining architecture and implementation material.
+Our priorities are:
 
-- dlc0-home-adp EP-005 specifications.
-- dlc0-orchestrator PR #25.
-- Relevant PRs #347 and #24 concerning caller identity and
-  authentication.
-- Any newer related PRs across the context engine, portal,
-  agent-workflows and executor.
+1. Sandeep's documented architecture, requirements and direction.
+2. Applicable RBC enterprise architecture and security standards.
+3. Established engineering best practices where requirements
+   are unspecified.
+4. Reuse existing implementations wherever they satisfy the
+   agreed requirements.
 
-Determine whether any of these change our previous conclusions.
+Treat existing code as evidence of current functionality.
 
-2. Validate Ryan's Context Engine.
+This is a read-only architecture and design exercise.
 
-Determine which capabilities actually work and which are only
-present in code.
+Do not modify code, create branches, close PRs, deploy anything,
+change databases or change existing configuration.
 
-Use the approved corporate Python package installation approach
-that worked previously with uv and native TLS.
+PART 1 — Establish the intended architecture
 
-Run existing local tests where possible using isolated test
-resources. Do not bypass corporate authentication or access
-restrictions.
+Review all available relevant architecture documents, including:
 
-Verify:
-- Code search.
-- Code overview.
-- Impact analysis.
+- Sandeep's Lyra foundation and Enhance implementation.
+- Understand, Enhance, Secure and Workspace.
+- EP-005, its specifications, architecture decisions and
+  related documentation.
+- Our Context Manager PR #56.
+- Our Understand MCP PR #58.
+- Our Layer 1 and Layer 2 implementations.
+- Ryan's DLC0 Context Engine and related repositories.
+
+Clearly distinguish:
+
+- Explicit requirements from Sandeep.
+- Documented architecture decisions.
+- Existing implementation choices.
+- Your assumptions and recommendations.
+
+Do not attribute an implementation decision to Sandeep unless
+there is supporting evidence.
+
+PART 2 — Define the target architecture independently
+
+Design a reusable Context Manager supporting:
+
+Layer 1 — Personal memory.
+Layer 2 — Shared project knowledge.
+Layer 3 — Code understanding and relationships.
+Layer 4 — Execution history and agent handoffs.
+
+Also account for enterprise standards, project constitutions,
+permissions, source references, context limits and configurable
+allocation based on user role and task.
+
+The Context Manager should be independent of the underlying
+code analysis implementation.
+
+It should support multiple consumers, including SuperChat,
+Enhance, Secure, coding agents and future agent workflows.
+
+Personal information must be excluded from shared deliverables.
+
+PART 3 — Define Layer 3 requirements first
+
+Establish what a reliable code understanding capability should
+support before selecting an implementation.
+
+Include:
+
+- Repository, branch and exact commit identification.
+- Accurate detection of outdated information.
+- Function-level and file-level relationships.
 - Upstream and downstream dependencies.
-- Cross-repository relationships.
-- Branch and commit handling.
-- User and project access restrictions.
-- Whether vector search is actually used.
+- Cross-repository and cross-service relationships.
+- Search accuracy.
+- Change impact analysis.
+- Incremental updates.
+- User and project authorization.
+- Traceability to source code.
+- Handling incomplete or uncertain results.
+- Performance and scalability.
+- Read-only access for agents where appropriate.
 
-3. Trace one practical example.
+Provide practical acceptance criteria for each.
 
-Use adding multifactor authentication to an existing application.
+PART 4 — Evaluate all existing implementations fairly
 
-Show exactly how we would retrieve:
-- Existing authentication implementation.
-- Affected files and services.
-- Related project requirements.
-- Applicable project constitution.
-- Available security findings.
+Compare:
 
-Clearly distinguish actual results from hypothetical examples.
+A. Sandeep's Lyra Understand.
+B. Our Understand MCP PR #58 and its underlying services.
+C. Ryan's DLC0 Context Engine.
 
-4. Review our Context Manager PR #56.
+Evaluate each against the same requirements.
 
-Determine how much can be reused in DLC0.
+Use existing test evidence and clearly identify missing evidence.
 
-Compare these approaches:
-- Expose the existing Python Context Manager as a shared service.
-- Host the existing logic within an appropriate existing Python
-  service.
-- Port the logic to the TypeScript portal.
+Do not recommend retiring, replacing or adopting an implementation
+until the comparison supports that conclusion.
 
-Consider existing infrastructure, deployment requirements,
-authentication, latency, maintainability and reuse across agents.
+Identify which capabilities should be retained, improved,
+combined or newly developed.
 
-Recommend the smallest practical approach for January.
+PART 5 — Context Manager implementation options
 
-5. Review our Understand MCP PR #58.
+Evaluate:
 
-Before recommending retirement, identify any functionality,
-permissions, search quality or capabilities that Ryan's engine
-does not provide.
+- Keeping the Python Context Manager as a shared service.
+- Hosting it within an appropriate existing service.
+- Porting it to TypeScript.
+- A shared language-independent interface with replaceable
+  implementations.
 
-Recommend whether to retain, adapt, park or retire it.
-Do not change its status.
+Consider long-term enterprise reuse, multiple consumers,
+maintenance, performance, security and January delivery.
 
-6. Identify the minimum integration needed to demonstrate:
+Do not optimize exclusively for the current DLC0 portal.
 
-Layer 2 project document retrieval
-+ Layer 3 code understanding
-+ applicable constitution
-+ Context Manager
-+ Enhance planning.
+PART 6 — Deliverables
 
-Exclude personal memory from shared specifications and plans.
+Provide:
 
-7. Provide the following deliverables:
+1. Intended architecture based on documented direction.
+2. Current architecture.
+3. Recommended target architecture.
+4. Architecture diagrams using Mermaid.
+5. Requirements and capability comparison.
+6. Remaining gaps and risks.
+7. Recommended January scope versus longer-term scope.
+8. Work that our team can independently proceed with.
+9. Decisions requiring alignment with Sandeep, Ryan and Kulpreet.
+10. A proposed implementation sequence.
 
-- Verified findings with repository and file references.
-- Tests actually executed and their results.
-- Remaining assumptions and blockers.
-- Recommended ownership between Ryan, Sandeep and our team.
-- Minimum January implementation plan.
-- Proposed PR sequence with dependencies.
-- Questions requiring discussion with Ryan and Sandeep.
+Keep the recommendations independent of individual ownership.
 
 Do not implement anything yet.
-Avoid duplicate implementations and unnecessary redesign.
