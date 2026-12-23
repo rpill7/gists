@@ -1,22 +1,38 @@
-We have merged the following two PRs into main:
+Stop the previous Layer 1 background log capture.
 
-- dlc0-agent-workflows PR #53
-- dlc0-portal PR #358
+We are now moving to Layer 2 — Project Memory.
 
-Both address duplicate personal memory injection in Layer 1.
+Our objective is to complete project document retrieval in DLC0.
 
-Please perform a read-only verification of the DEV OpenShift environment using oc.
+Perform a focused, read-only review of the latest main branches
+and the DEV OpenShift environment.
 
-1. Identify the correct cluster and namespaces.
-2. Verify that both PRs have successfully deployed by comparing the running image versions with the merged commits and build results.
-3. Confirm all relevant pods are healthy and running the expected versions.
-4. Verify connectivity between the portal, agent-workflows and Mem0.
-5. Check whether personal memory is enabled and identify any configuration issues.
-6. Review the merged changes and identify which log entries or traces can confirm whether memory is being injected once or multiple times.
-7. Prepare to monitor the relevant logs while I perform manual UI testing.
+Check the following:
 
-Do not modify any configuration, restart pods, deploy anything or change code. Do not print secrets, tokens or personal memory contents.
+1. Is portal PR #344 deployed and working?
+2. Is PROJECT_DOCS_ENABLED enabled in both the portal and Mem0?
+3. Are the required configuration and secret mappings available?
+   Do not expose secret values.
+4. When a BRD or PRD is approved, is it automatically indexed
+   in Mem0 and stored in PostgreSQL?
+5. Is findRelevant() actually called during project chat?
+6. Check the current status of Issue #343 and any associated
+   or replacement PRs.
+7. Can project chat retrieve relevant passages from approved
+   documents and cite their source and version?
+8. How are document updates, deletion and project permissions
+   handled?
 
-Report what is verified, what remains unverified and whether we are ready for UI testing. If existing logs cannot prove the injection count, tell me explicitly.
+Give me a simple table showing:
 
-Focus exclusively on Layer 1.
+- Already implemented
+- Deployed and verified
+- Missing functionality
+- Required code changes
+- Recommended next step
+
+Prepare for manual UI testing while monitoring OpenShift logs.
+
+Do not change code, configuration or deployments yet.
+Do not start another architecture review.
+Stay focused exclusively on completing Layer 2.
