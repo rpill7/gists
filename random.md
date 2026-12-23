@@ -1,38 +1,30 @@
-Stop the previous Layer 1 background log capture.
+Yes, let's use the **Mem0-service repository** since you're already familiar with its implementation and can validate the answers.
 
-We are now moving to Layer 2 — Project Memory.
+However, we need to distinguish two things:
 
-Our objective is to complete project document retrieval in DLC0.
+- **Layer 2 — Project Memory:** Understanding project documents, requirements and decisions.
+- **Layer 3 — Code Understanding:** Understanding the actual repository, files, functions and dependencies.
 
-Perform a focused, read-only review of the latest main branches
-and the DEV OpenShift environment.
+Since you've already imported the repository, we can check both separately.
 
-Check the following:
+### Test 1 — Repository understanding
 
-1. Is portal PR #344 deployed and working?
-2. Is PROJECT_DOCS_ENABLED enabled in both the portal and Mem0?
-3. Are the required configuration and secret mappings available?
-   Do not expose secret values.
-4. When a BRD or PRD is approved, is it automatically indexed
-   in Mem0 and stored in PostgreSQL?
-5. Is findRelevant() actually called during project chat?
-6. Check the current status of Issue #343 and any associated
-   or replacement PRs.
-7. Can project chat retrieve relevant passages from approved
-   documents and cite their source and version?
-8. How are document updates, deletion and project permissions
-   handled?
+Ask the project chat:
 
-Give me a simple table showing:
+> Can you explain what this repository does, its architecture, the database it uses and how personal memory and project memory are handled? Reference the actual files wherever possible.
 
-- Already implemented
-- Deployed and verified
-- Missing functionality
-- Required code changes
-- Recommended next step
+### Test 2 — Technical accuracy
 
-Prepare for manual UI testing while monitoring OpenShift logs.
+> What embedding dimensions are configured, which vector index is being used, and how are memories isolated between users and projects? Show me where this is implemented.
 
-Do not change code, configuration or deployments yet.
-Do not start another architecture review.
-Stay focused exclusively on completing Layer 2.
+### Test 3 — Project memory
+
+If you have an approved BRD or PRD associated with this project, ask:
+
+> What are the approved business and technical requirements for this project? Retrieve them from the project documents and cite the document names and versions.
+
+### Test 4 — Source identification
+
+> What information did you retrieve from the connected GitHub repository, project documents and saved memory? Clearly distinguish each source and identify anything you couldn't access.
+
+**My suggestion:** Start with Test 1 and share the response with me. Let's see what the project chat actually knows about the imported repository before proceeding.
