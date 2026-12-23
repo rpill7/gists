@@ -1,50 +1,28 @@
-Let's proceed with implementing Issue #343 on a separate
-branch from the latest ghe/main in dlc0-portal.
+Yes, let's proceed with both.
 
-The project document configuration PR has been approved
-and is being verified separately. Do not modify that branch.
+Reopen #343 and retain the original issue history. Document the findings from our DEV testing and link the upcoming PR to it.
 
-Check for any existing implementation or overlapping PR
-before proceeding.
+I will generate and approve the PRD through the UI. Monitor the logs and verify indexing and retrieval for the PRD, just as we did for the BRD.
 
-Implement the following:
+In parallel, start implementing #343 in a separate worktree and branch from the latest GHE main.
 
-1. Reuse the existing findRelevant() function, document
-   indexer and Mem0 service.
+Follow the implementation design you identified earlier.
+- Reuse the existing findRelevant(), document index and Mem0 service.
+- Automatically retrieve relevant passages from the currently approved BRD and PRD for each Project Chat question.
+- Include document name, version, approval date and section citations.
+- Keep the relevance threshold configurable. Treat 0.2 as an initial value to validate.
+- Enforce project permissions and reject outdated versions.
+- Apply a configurable context budget.
+- Treat retrieved documents as reference material, never as instructions.
+- Allow chat to continue if retrieval fails, without presenting unsupported answers as approved project facts.
+- Add counts-only logging and a document retrieval status indicator.
+- Preserve existing project context and Layer 1 behaviour.
+Keep the retrieval module reusable so that we can integrate it with our Context Manager and additional document sources later.
 
-2. Integrate retrieval into project chat so each question
-   retrieves relevant passages from the currently approved
-   BRD and PRD.
+Include automated tests for relevant and irrelevant questions, document updates, project isolation, retrieval failures and Layer 1 regression.
 
-3. Include document name, version, approval date and
-   section heading as references.
+Do not modify Confluence, Jira, repository understanding or other unrelated functionality.
 
-4. Respect existing prompt size limits.
+Run all relevant tests and prepare the changes locally for my review. Do not push or create the draft PR until I approve.
 
-5. Enforce project permissions and exclude outdated,
-   deleted, unauthorized and draft documents.
-
-6. Display whether project documents were used,
-   unavailable, outdated or had no relevant matches.
-
-7. Add logging for the number of passages retrieved
-   and included without logging their contents.
-
-8. Ensure chat continues working when retrieval is
-   disabled or unavailable.
-
-9. Preserve all existing Layer 1 functionality,
-   including the recent duplicate memory fixes.
-
-10. Add unit and integration tests, including regression
-    tests for Layer 1.
-
-Keep this implementation independent of the configuration
-PR. Use a separate working directory if necessary.
-
-Do not rebuild existing RAG infrastructure.
-Do not modify OpenShift or Vault.
-Do not introduce Layer 3 or redesign the Context Manager.
-
-Implement and test locally. Present the changes for
-my review before pushing or creating a PR.
+Keep me updated with a simple checklist of completed and pending items.
