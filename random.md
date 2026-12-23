@@ -1,44 +1,64 @@
-While the configuration PR is awaiting review, let's
-proceed with implementing Issue #343 on a separate
-branch from the latest ghe/main.
+The previous portal project-document configuration PR has
+been approved. Let's proceed with Layer 2 DEV verification.
 
-Follow the implementation plan you identified earlier.
+Please use your existing GitHub Enterprise and OpenShift
+access to perform the following checks.
 
-1. Reuse the existing findRelevant() function,
-   document indexer and Mem0 service.
+STEP 1 — Verify deployment
 
-2. Integrate retrieval into project chat so that each
-   question retrieves relevant passages from the
-   currently approved BRD and PRD.
+- Identify the PR associated with
+  feat/project-docs-ocp-config-cm.
+- Confirm whether it is approved, merged and deployed.
+- Verify the running portal image against the merged commit.
+- Confirm all relevant pods are healthy.
+- Confirm the project document Vault mappings are deployed.
+- Check PROJECT_DOCS_ENABLED in the portal and Mem0 service.
+- Confirm PROJECT_DOCS_API_KEY is configured without
+  displaying its value.
+- Verify the portal is using the correct Mem0 service URL.
 
-3. Include document name, version, approval date
-   and section heading as references.
+If anything is missing, explain exactly what I need to do.
 
-4. Respect the existing prompt size limits.
+STEP 2 — Prepare for indexing verification
 
-5. Enforce project permissions and ensure outdated,
-   deleted, unauthorized and draft documents are
-   never included.
+Once configuration is confirmed, prepare to monitor
+the portal and Mem0 logs while I manually create and
+approve a synthetic BRD or PRD through the Projects UI. (not sure how I could do this but go thru the current code and tell me what to do on the UI ? I'll go into the projects tab and have mem0 project which is already there) what am I supposed to do there ? I don't have a BRD or PRD, if needed and incase if I need to upload that to the UI, can you create a document and then save it in the Downloads folder or somewhere so that I can copy those, etc.? 
 
-6. Show whether relevant project documents were
-   used, unavailable, outdated or had no matches.
+Watch for:
+- project_docs.sync_indexed
+- Document processing and indexing requests
+- Successful Mem0 project-docs responses
+- Indexing failures or authentication errors
+- Document version and indexed status, where available
 
-7. Add logging for the number of passages retrieved
-   and included, without logging their contents.
+Confirm whether the approved document is actually
+searchable using the existing authorized service interfaces.
 
-8. Ensure chat continues working when document
-   retrieval is disabled or unavailable.
+STEP 3 — Check retrieval implementation
 
-9. Preserve all existing Layer 1 functionality,
-   including the duplicate memory fix.
+Independently confirm the current status of the work
+associated with Issue #343.
 
-10. Add unit and integration tests covering these
-    scenarios and run the relevant regression tests.
+- Has it been implemented locally?
+- Has a PR been created?
+- Has it been merged and deployed?
+- Does project chat actually call findRelevant()?
+- Are retrieved passages included in the model request?
+- Are document name, version and section references supported?
 
-Keep this separate from the configuration PR.
-Do not modify the cluster or Vault.
-Do not rebuild existing RAG functionality.
-Do not introduce Layer 3 or redesign the Context Manager.
+RULES
 
-Implement and test locally. Present the changes for
-review before pushing.
+- DEV environment only.
+- Read-only verification initially.
+- Do not merge, deploy, restart pods, change Vault or
+  modify code without my approval.
+- Never print secrets, tokens or document contents.
+- Do not repeat the previous architecture investigation.
+- Reuse existing functionality.
+- Focus exclusively on Layer 2.
+
+Report the results as PASS, FAIL or BLOCKED.
+
+Tell me when I am ready to begin the manual UI test
+and give me one instruction at a time.
