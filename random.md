@@ -1,30 +1,43 @@
-Yes, let's use the **Mem0-service repository** since you're already familiar with its implementation and can validate the answers.
+Let's proceed with completing Layer 2.
 
-However, we need to distinguish two things:
+We have already established the gaps. Do not perform
+another architecture investigation.
 
-- **Layer 2 — Project Memory:** Understanding project documents, requirements and decisions.
-- **Layer 3 — Code Understanding:** Understanding the actual repository, files, functions and dependencies.
+Start with the portal configuration changes.
 
-Since you've already imported the repository, we can check both separately.
+1. Review the existing local-only project document
+   configuration branch against the latest ghe/main.
 
-### Test 1 — Repository understanding
+2. Confirm whether any newer PR or branch has already
+   addressed these configuration gaps.
 
-Ask the project chat:
+3. Prepare the minimum required portal configuration
+   changes for project document indexing in DEV. And suggest: if any variable in the world needs to be set to true and maybe the pod needs to be restarted or something like that, then we could do that because you have access to the OpenShift cluster CLI I update the world. We should be able to do that 
 
-> Can you explain what this repository does, its architecture, the database it uses and how personal memory and project memory are handled? Reference the actual files wherever possible.
+4. Confirm the required PROJECT_DOCS_ENABLED setting,
+   service URL and dedicated project document API key
+   mapping.
 
-### Test 2 — Technical accuracy
+5. Tell me exactly what I need to configure in Vault,
+   including the expected secret name and location.
+   Do not display or hardcode secret values.
 
-> What embedding dimensions are configured, which vector index is being used, and how are memories isolated between users and projects? Show me where this is implemented.
+6. Keep other environments unchanged and preserve
+   existing Layer 1 functionality.
 
-### Test 3 — Project memory
+7. Run the relevant tests and configuration validation.
 
-If you have an approved BRD or PRD associated with this project, ask:
+8. Prepare the changes locally for my review.
+   Do not push, deploy or modify the cluster yet.
 
-> What are the approved business and technical requirements for this project? Retrieve them from the project documents and cite the document names and versions.
+Separately, identify the exact remaining changes for
+Issue #343 to connect findRelevant() to project chat.
 
-### Test 4 — Source identification
+We will implement that immediately after the
+configuration changes.
 
-> What information did you retrieve from the connected GitHub repository, project documents and saved memory? Clearly distinguish each source and identify anything you couldn't access.
+Reuse our existing RAG implementation. Do not rebuild
+document indexing, embeddings or storage.
 
-**My suggestion:** Start with Test 1 and share the response with me. Let's see what the project chat actually knows about the imported repository before proceeding.
+No Layer 3, Context Manager redesign or other unrelated
+changes.
